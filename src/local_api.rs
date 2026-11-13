@@ -709,6 +709,8 @@ fn route(request: HttpRequest, context: &HttpContext) -> RequestAction {
         return RequestAction::Respond(HttpResponse::empty(401));
     }
     if request.method == "POST" && path == "/transcriptions" {
+        // Fork: wake the local refiner while the speech model works.
+        crate::dictation::refiner::wake();
         return transcription_action(
             request,
             &context.transcription,
