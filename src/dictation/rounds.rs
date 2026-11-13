@@ -24,8 +24,9 @@ use crate::dictation::context::ContextSnapshot;
 
 /// Quiet a round must be followed by, in 16 kHz samples (0.1 s, as Phonon).
 const QUIET_REUSE: usize = 1_600;
-/// The shortest recording a round is worth (0.5 s).
-const SHORTEST: usize = 8_000;
+/// The shortest recording a round is worth (1 s): shorter, and it is mostly
+/// the start tone, which the speech detector takes for speech.
+const SHORTEST: usize = 16_000;
 /// The least time between two rounds' starts; a longer round waits three
 /// times its own length, so rounds use at most a third of the engine.
 const SPACING: Duration = Duration::from_millis(500);
@@ -134,6 +135,21 @@ pub(crate) fn tick(id: u64, samples: &[f32], speech_end: usize, quiet: bool) {
     run(capture, samples.to_vec());
 }
 
+/// The shortcut was released: no more rounds start for the current capture.
+pub(crate) fn released() {
+    let current = CURRENT
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .clone();
+    if let Some(capture) = current {
+        capture
+            .inner
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .finishing = true;
+    }
+}
+
 /// The recording `id` is ending and its last speech ends at `speech_end`
 /// (the kept tail included). No more rounds start.
 pub(crate) fn finishing(id: u64, speech_end: usize) {
@@ -233,7 +249,8 @@ fn run(capture: Arc<Capture>, samples: Vec<f32>) {
                 still_quiet,
                 "round transcribed"
             );
-            if !still_quiet {
+            // Nothing said yet (a tone, a breath): nothing to prepare.
+            if !still_quiet || !transcript.chars().any(char::is_alphanumeric) {
                 return;
             }
             let context = CONTEXT
