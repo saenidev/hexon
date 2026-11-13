@@ -816,6 +816,7 @@ fn run_inference_worker(
                 "transcribed dictation"
             );
             let text = transcribed.text;
+            crate::dictation::refiner::compare_with_rejected_stream(&text);
             let corrected = if matches!(job.target, TranscriptionTarget::Service) {
                 text.clone()
             } else {

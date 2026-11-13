@@ -279,6 +279,42 @@ pub(crate) fn prewarm() {
     });
 }
 
+/// The text of a live stream that Hex's leading-speech check just refused.
+static REJECTED_STREAM: Mutex<Option<String>> = Mutex::new(None);
+
+pub(crate) fn stream_rejected(text: &str) {
+    *REJECTED_STREAM
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = Some(text.to_owned());
+}
+
+/// Logs how the whole-clip transcript compares with the stream text that was
+/// refused before it: word counts and whether the words match, never the
+/// words themselves.
+pub(crate) fn compare_with_rejected_stream(whole_clip: &str) {
+    let Some(stream) = REJECTED_STREAM
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .take()
+    else {
+        return;
+    };
+    let words = |text: &str| -> Vec<String> {
+        text.split_whitespace()
+            .map(sound_key)
+            .filter(|word| !word.is_empty())
+            .collect()
+    };
+    let (stream, whole) = (words(&stream), words(whole_clip));
+    tracing::info!(
+        stream_words = stream.len(),
+        whole_clip_words = whole.len(),
+        same_words = stream == whole,
+        whole_clip_only_adds_leading_words = whole.len() > stream.len() && whole.ends_with(&stream),
+        "refused stream compared with the whole-clip transcript"
+    );
+}
+
 /// The server slot kept for [`wake`], after the four writing modes' slots.
 const WAKE_SLOT: usize = 4;
 

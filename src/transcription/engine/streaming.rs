@@ -298,6 +298,9 @@ impl<S: StreamFeed> StreamFeed for PauseCap<'_, S> {
                 .count()
                 * crate::transcription::pause_segmenter::FRAME_SAMPLES;
             if untranscribed >= UNTRANSCRIBED_SPEECH_SAMPLES {
+                // Fork: keep what the stream had, to measure how often the
+                // whole-clip run that follows says anything different.
+                crate::dictation::refiner::stream_rejected(&text);
                 return Err(format!(
                     "the stream's text starts at {start_ms} ms but {} ms of speech precedes it",
                     untranscribed / 16
