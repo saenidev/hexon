@@ -42,6 +42,7 @@ def call(method, path, body=None, headers=None, content_type="application/json")
 
 print("capabilities:", call("GET", "/capabilities")[1])
 failures = 0
+pasted = {}
 with tempfile.TemporaryDirectory() as tmp:
     for i, sentence in enumerate(SAMPLES):
         aiff, wav = os.path.join(tmp, f"{i}.aiff"), os.path.join(tmp, f"{i}.wav")
@@ -54,4 +55,17 @@ with tempfile.TemporaryDirectory() as tmp:
         if status != 200 or not isinstance(final, dict) or "processed" not in final:
             print("failed:", status, final); failures += 1; continue
         print(f"\nSAID : {sentence}\nHEARD: {final.get('text', final.get('transcript', final))}\nPASTE: {final['processed']}   ({took:.2f}s incl. transcription)")
+        pasted[i] = final["processed"]
+
+# The refiner itself must have run: fillers gone, the self-correction
+# resolved, and vocabulary names spelled as saved.
+words = lambda text: [w.strip(".,?!").lower() for w in text.split()]
+checks = [
+    ("fillers removed", 0 in pasted and not {"um", "uh"} & set(words(pasted[0]))),
+    ("self-correction resolved", 1 in pasted and "monday" in words(pasted[1]) and "friday" not in words(pasted[1])),
+    ("vocabulary spelled", 5 in pasted and "Phonon" in pasted[5] and "FluidVoice" in pasted[5]),
+]
+for name, passed in checks:
+    print(("ok   " if passed else "FAIL ") + name)
+    failures += 0 if passed else 1
 sys.exit(1 if failures else 0)
