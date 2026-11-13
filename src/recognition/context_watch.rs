@@ -96,11 +96,12 @@ impl ContextWatch {
     /// real asks for its page here, and a finish with no capture at all (the
     /// loop's own context) returns it unchanged.
     pub(super) fn finish(&mut self, events: &mut EventLog) -> Result<ContextSnapshot> {
-        let mut snapshot = self.finish_snapshot(events)?;
-        let terms = self.screen.take();
-        if !terms.is_empty() {
-            snapshot.screen_terms = terms;
-        }
+        let snapshot = self.finish_snapshot(events)?;
+        // Fork: the window's terms go to the local refiner
+        // (`refiner::set_screen_candidates`), not to the speech model. Handing
+        // them to the speech model makes it give up the live stream and
+        // transcribe the whole clip again after the release.
+        let _ = self.screen.take();
         Ok(snapshot)
     }
 

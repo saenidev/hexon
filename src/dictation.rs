@@ -15,6 +15,7 @@ pub(crate) mod live_text;
 pub(crate) mod modes;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 pub(crate) mod processor;
+pub(crate) mod refiner;
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 pub(crate) mod screen_vocabulary;
 pub(crate) mod service;
@@ -114,6 +115,10 @@ pub(crate) const MAX_PADDED_GAP: Duration = Duration::from_millis(250);
 /// Speech frames in a row (20 ms each) that count as still talking: a key
 /// click is far shorter.
 const TAIL_SPEECH_FRAMES: usize = 5;
+/// Fork: quiet 20 ms frames before a release (300 ms) that mean the speaker
+/// had finished, and the short tail such a release keeps.
+const QUIET_BEFORE_RELEASE_FRAMES: usize = 15;
+const QUIET_RELEASE_TAIL: Duration = Duration::from_millis(40);
 /// Quiet frames in a row that end a growing tail (160 ms).
 const TAIL_QUIET_FRAMES: usize = 8;
 /// Quiet frames a run of speech may skip over, as between syllables.
@@ -1269,6 +1274,18 @@ impl DictationCapture {
             return ReleaseTail::Through(POST_RELEASE_TAIL);
         };
         let through = recording.recorded_through.unwrap_or(ended_at);
+        // Fork: a speaker who was already quiet for a while before letting
+        // go has no word still sounding, so the capture ends almost at once
+        // instead of waiting out the base tail.
+        let released = recording.frame_at(ended_at);
+        if through >= ended_at + QUIET_RELEASE_TAIL
+            && recording.voice.frames() >= released
+            && released >= recording.voice.first + QUIET_BEFORE_RELEASE_FRAMES
+            && (released - QUIET_BEFORE_RELEASE_FRAMES..released)
+                .all(|frame| !recording.voice.is_speech(frame))
+        {
+            return ReleaseTail::Through(QUIET_RELEASE_TAIL);
+        }
         if through < ended_at + POST_RELEASE_TAIL {
             return ReleaseTail::Waiting { growing: false };
         }

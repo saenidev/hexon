@@ -41,6 +41,13 @@ const UNIT_SUFFIXES: [&str; 32] = [
 /// (case-insensitive).
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 pub(crate) fn extract(text: &str, known: &[String]) -> Vec<String> {
+    extract_up_to(text, known, MAX_TERMS)
+}
+
+/// [`extract`] with its own cap (fork: the local refiner chooses among many
+/// more on-screen terms than the speech model is given).
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+pub(crate) fn extract_up_to(text: &str, known: &[String], most: usize) -> Vec<String> {
     let known: HashSet<String> = known.iter().map(|term| term.to_lowercase()).collect();
     let mut candidates: Vec<Candidate> = Vec::new();
     let mut slots: HashMap<String, usize> = HashMap::new();
@@ -80,7 +87,7 @@ pub(crate) fn extract(text: &str, known: &[String]) -> Vec<String> {
     });
     candidates
         .into_iter()
-        .take(MAX_TERMS)
+        .take(most)
         .map(|candidate| candidate.term)
         .collect()
 }
@@ -91,10 +98,25 @@ pub(crate) fn extract(text: &str, known: &[String]) -> Vec<String> {
 #[cfg(target_os = "macos")]
 pub(crate) fn from_focused_window() -> Option<Vec<String>> {
     let started = std::time::Instant::now();
-    let terms = crate::dictation::context::frontmost_pid()
+    // Fork: the window's text is the Accessibility read plus a screenshot
+    // read (`refiner::seen_in_window`), and every term found is kept for the
+    // local refiner, which picks the ones that sound like the dictation.
+    crate::dictation::refiner::screen_read_started();
+    let pid = crate::dictation::context::frontmost_pid();
+    let mut text = pid
         .and_then(crate::accessibility::focused_window_text)
-        .map(|text| extract(&text, &crate::dictation::vocabulary::terms()))
         .unwrap_or_default();
+    if let Some(seen) = pid.and_then(crate::dictation::refiner::seen_in_window) {
+        text.push('\n');
+        text.push_str(&seen);
+    }
+    let found = extract_up_to(
+        &text,
+        &crate::dictation::vocabulary::terms(),
+        crate::dictation::refiner::SCREEN_CANDIDATES,
+    );
+    crate::dictation::refiner::set_screen_candidates(found.clone());
+    let terms: Vec<String> = found.into_iter().take(MAX_TERMS).collect();
     tracing::debug!(
         terms = terms.len(),
         read_ms = started.elapsed().as_millis(),

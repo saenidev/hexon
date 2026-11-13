@@ -94,7 +94,91 @@ const BUILTIN_TRANSFORMATIONS: &[BuiltinTransformation] = &[
         description: "Remove punctuation at the end of the text",
         apply: remove_trailing_punctuation,
     },
+    // Fork: Phonon's two style options.
+    BuiltinTransformation {
+        id: "lowercase-sentence-starts",
+        name: "Lowercase sentence starts",
+        description: "Start every sentence with a lowercase letter, except I, acronyms, and names",
+        apply: lowercase_sentence_starts,
+    },
+    BuiltinTransformation {
+        id: "no-final-period",
+        name: "No final period",
+        description: "Remove the period at the very end; keep ? and !",
+        apply: remove_final_period,
+    },
 ];
+
+/// Fork: each sentence's first letter lowercased. A first word that is "I",
+/// an acronym, a mixed-case name (iPhone, FluidVoice), or a vocabulary term
+/// written with a capital keeps its spelling.
+fn lowercase_sentence_starts(text: &str) -> String {
+    let names: Vec<String> = crate::dictation::vocabulary::terms()
+        .into_iter()
+        .filter(|term| term.chars().any(char::is_uppercase))
+        .flat_map(|term| {
+            term.split_whitespace()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let keeps = |word: &str| {
+        let core: String = word
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '\'' || *c == '’' || *c == '-')
+            .collect();
+        let letters: Vec<char> = core.chars().filter(|c| c.is_alphabetic()).collect();
+        core == "I"
+            || core.starts_with("I'")
+            || core.starts_with("I’")
+            || (letters.len() >= 2 && letters.iter().all(|c| c.is_uppercase()))
+            || core.chars().skip(1).any(char::is_uppercase)
+            || names.iter().any(|name| *name == core)
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut at_start = true;
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        if at_start && c.is_alphabetic() {
+            let word_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            if c.is_uppercase() && !keeps(&rest[..word_end]) {
+                out.extend(c.to_lowercase());
+            } else {
+                out.push(c);
+            }
+            at_start = false;
+        } else {
+            out.push(c);
+            if c == '\n' {
+                at_start = true;
+            } else if matches!(c, '.' | '?' | '!')
+                && rest[c.len_utf8()..].starts_with(char::is_whitespace)
+            {
+                at_start = true;
+            } else if c.is_alphanumeric() {
+                at_start = false;
+            }
+        }
+        rest = &rest[c.len_utf8()..];
+    }
+    out
+}
+
+/// Fork: `text` without the single period that ends it. An ellipsis, an
+/// abbreviation such as "etc." or "U.S.", a question mark, and an exclamation
+/// mark stay.
+fn remove_final_period(text: &str) -> String {
+    let trimmed = text.trim_end();
+    let last_word = trimmed.split_whitespace().next_back().unwrap_or("");
+    let abbreviation = last_word.trim_end_matches('.').contains('.')
+        || ["etc.", "vs.", "Mr.", "Mrs.", "Ms.", "Dr.", "Inc.", "Ltd.", "Jr.", "Sr."]
+            .contains(&last_word);
+    if trimmed.ends_with('.') && !trimmed.ends_with("..") && !abbreviation {
+        format!("{}{}", &trimmed[..trimmed.len() - 1], &text[trimmed.len()..])
+    } else {
+        text.to_owned()
+    }
+}
 
 fn builtin_transformation(id: &str) -> Option<&'static BuiltinTransformation> {
     BUILTIN_TRANSFORMATIONS

@@ -446,6 +446,8 @@ impl DictationWorker {
             })
             .map_err(|error| error.to_string())
         });
+        // Fork: wake the local refiner while the speech model works.
+        crate::dictation::refiner::wake();
         let transcript = engine
             .finish_with(stream, samples, offline)
             .map_err(|_| "dictation worker is unavailable")?;

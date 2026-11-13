@@ -173,6 +173,11 @@ fn builtin(id: &str) -> Option<(&'static str, &'static str)> {
         "lowercase" => Some((tr("Lowercase"), tr("Lowercases everything"))),
         "no-trailing-punctuation" => Some((tr("No final period"), tr("Drops the last . ! or ?"))),
         "spongebob-case" => Some((tr("SpongeBob case"), tr("aLtErNaTeS every letter"))),
+        "lowercase-sentence-starts" => Some((
+            "Lowercase sentence starts",
+            "Sentences start lowercase; I, acronyms and names keep theirs",
+        )),
+        "no-final-period" => Some(("No final period (keeps ? and !)", "Drops only the last .")),
         _ => None,
     }
 }

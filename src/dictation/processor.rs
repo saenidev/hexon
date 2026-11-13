@@ -328,6 +328,15 @@ impl Profiles {
                 profiles = profiles.browser_host(host.clone(), profile.clone());
             }
         }
+        // Fork: load the local refiner's model now, not at the first dictation.
+        let local = |profile: &Profile| {
+            profile.ai_enabled && crate::dictation::refiner::selected(profile.model.as_ref())
+        };
+        if !cfg!(test)
+            && (local(&profiles.default) || profiles.contextual.iter().any(|c| local(&c.profile)))
+        {
+            crate::dictation::refiner::prewarm();
+        }
         profiles
     }
 
@@ -521,23 +530,46 @@ impl Profiles {
                 transformations: profile.transformations.clone(),
             };
         }
-        let prompt = prompt(
-            profile,
-            &corrected,
-            context,
-            &crate::dictation::vocabulary::merged(
-                &profile.vocabulary,
-                &crate::dictation::vocabulary::entries(),
-            ),
+        let vocabulary = crate::dictation::vocabulary::merged(
+            &profile.vocabulary,
+            &crate::dictation::vocabulary::entries(),
         );
-        let (text, observation) = generate_observed(
-            &prompt,
-            profile.model.as_ref(),
-            profile.deadline,
-            cancelled,
-            &profile.name,
-            Instant::now(),
-        );
+        // Fork: the rewrite model `local/phonon-refiner` runs on this
+        // computer (`refiner`) instead of asking OpenCode.
+        let (text, observation) = if crate::dictation::refiner::selected(profile.model.as_ref()) {
+            let started = Instant::now();
+            let refined = crate::dictation::refiner::refine(
+                &corrected,
+                context,
+                &vocabulary,
+                profile
+                    .model
+                    .as_ref()
+                    .and_then(|model| model.variant.as_deref()),
+                profile.deadline,
+                cancelled,
+            );
+            let (text, fallback) = match refined {
+                Ok(text) => (Some(text), None),
+                Err(error) => (None, Some(error.to_string())),
+            };
+            let observation = ProcessingObservation {
+                profile: profile.name.clone(),
+                latency_ms: started.elapsed().as_millis() as u64,
+                fallback,
+            };
+            (text, observation)
+        } else {
+            let prompt = prompt(profile, &corrected, context, &vocabulary);
+            generate_observed(
+                &prompt,
+                profile.model.as_ref(),
+                profile.deadline,
+                cancelled,
+                &profile.name,
+                Instant::now(),
+            )
+        };
         match &observation.fallback {
             None => tracing::info!(
                 profile = profile.name,
