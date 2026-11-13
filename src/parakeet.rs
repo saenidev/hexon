@@ -427,7 +427,12 @@ impl DictationWorker {
         // (before the window was read); a model that ignores them keeps it.
         let screen_terms = context.screen_terms.clone();
         let keeps_stream = screen_terms.is_empty() || !crate::dictation::vocabulary::uses_terms();
-        let stream = clip.take_stream().filter(|_| keeps_stream);
+        // Fork: the final text always comes from a whole-clip run. On 185 of
+        // the owner's recordings the live stream got 7.9% of words wrong
+        // against 6.0% for the whole clip (fork/compare-live.py), for a
+        // saving of about 100 ms.
+        let _ = keeps_stream;
+        let stream = clip.take_stream().filter(|_| false);
         let _capture = clip.take_capture_marker();
         let samples = clip.into_transcription_samples();
         crate::dictation::diagnostics::persist(&samples);
