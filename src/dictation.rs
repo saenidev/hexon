@@ -16,6 +16,7 @@ pub(crate) mod modes;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 pub(crate) mod processor;
 pub(crate) mod refiner;
+pub(crate) mod rounds;
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 pub(crate) mod screen_vocabulary;
 pub(crate) mod service;
@@ -119,6 +120,19 @@ const TAIL_SPEECH_FRAMES: usize = 5;
 /// had finished, and the short tail such a release keeps.
 const QUIET_BEFORE_RELEASE_FRAMES: usize = 15;
 const QUIET_RELEASE_TAIL: Duration = Duration::from_millis(40);
+/// With rounds on, 160 ms of quiet is enough: the pause already started a
+/// round, and Phonon keeps no tail at all.
+const QUIET_BEFORE_RELEASE_FRAMES_ROUNDS: usize = 8;
+/// A pause this long (120 ms) starts a round.
+const ROUND_PAUSE_FRAMES: usize = 6;
+
+fn quiet_before_release() -> usize {
+    if rounds::on() {
+        QUIET_BEFORE_RELEASE_FRAMES_ROUNDS
+    } else {
+        QUIET_BEFORE_RELEASE_FRAMES
+    }
+}
 /// Quiet frames in a row that end a growing tail (160 ms).
 const TAIL_QUIET_FRAMES: usize = 8;
 /// Quiet frames a run of speech may skip over, as between syllables.
@@ -280,6 +294,22 @@ impl VoiceTrack {
             .and_then(|index| self.flags.get(index))
             .copied()
             .unwrap_or(false)
+    }
+
+    /// Fork: where the last speech heard ends, in clip samples. Speech older
+    /// than the kept history counts as ending where the history begins.
+    fn last_speech_end(&self) -> usize {
+        (self.first..self.frames())
+            .rev()
+            .find(|&frame| self.is_speech(frame))
+            .map_or(self.first, |frame| frame + 1)
+            * Self::FRAME
+    }
+
+    /// Fork: whether the last `frames` frames were all quiet.
+    fn quiet_for(&self, frames: usize) -> bool {
+        let heard = self.frames();
+        heard >= self.first + frames && (heard - frames..heard).all(|frame| !self.is_speech(frame))
     }
 
     /// Whether speech runs up to frame `end` (exclusive): its last speech
@@ -1170,6 +1200,19 @@ impl DictationCapture {
 
     /// Whether the active recording has passed the hold threshold (or never
     /// needed one).
+    /// Fork: tells this recording's rounds what has been recorded, so a
+    /// pause can start one ([`rounds`]).
+    pub fn rounds_tick(&self) {
+        if let Some(recording) = self.recording.as_ref().filter(|r| r.intentional) {
+            rounds::tick(
+                recording.started_at.as_nanos(),
+                &recording.samples,
+                recording.voice.last_speech_end(),
+                recording.voice.quiet_for(ROUND_PAUSE_FRAMES),
+            );
+        }
+    }
+
     pub fn is_intentional(&self) -> bool {
         self.recording
             .as_ref()
@@ -1280,8 +1323,8 @@ impl DictationCapture {
         let released = recording.frame_at(ended_at);
         if through >= ended_at + QUIET_RELEASE_TAIL
             && recording.voice.frames() >= released
-            && released >= recording.voice.first + QUIET_BEFORE_RELEASE_FRAMES
-            && (released - QUIET_BEFORE_RELEASE_FRAMES..released)
+            && released >= recording.voice.first + quiet_before_release()
+            && (released - quiet_before_release()..released)
                 .all(|frame| !recording.voice.is_speech(frame))
         {
             return ReleaseTail::Through(QUIET_RELEASE_TAIL);
@@ -1356,7 +1399,11 @@ impl DictationCapture {
         let pre_press = recording.pre_press;
         #[cfg(target_os = "macos")]
         let capture = recording.capture.take();
+        let round_id = recording.started_at.as_nanos();
+        let speech_end = recording.voice.last_speech_end();
         let samples = recording.finish(Some(ended_at + tail));
+        // Fork: speech past the kept clip was cut, so it ends where the clip does.
+        rounds::finishing(round_id, speech_end.min(samples.len()));
         Finish::Transcribe(DictationClip {
             tail_samples: samples_for(kept_tail, PARAKEET_SAMPLE_RATE).min(samples.len()),
             press_samples: samples_for(pre_press, PARAKEET_SAMPLE_RATE).min(samples.len()),

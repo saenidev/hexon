@@ -911,7 +911,11 @@ impl Owner {
                 }
                 // Short taps and shortcut chords never reach the model; the
                 // stream starts with the backlog once the hold counts.
-                if self.stream_capture
+                // Fork: rounds use the engine between chunks, which an open
+                // live stream would refuse, so with rounds on none opens.
+                if crate::dictation::rounds::on() {
+                    self.capture.rounds_tick();
+                } else if self.stream_capture
                     && self.capture.is_intentional()
                     && let Some(engine) = &self.engine
                 {

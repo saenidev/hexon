@@ -457,6 +457,28 @@ impl Profiles {
         )
     }
 
+    /// Fork: runs a round's transcript through the mode's processing ahead
+    /// of the release, which leaves the local refiner's answer in its cache.
+    /// Only for a mode the local refiner rewrites: nothing else is asked
+    /// early, so no OpenCode request and no voice prompt is ever speculative.
+    pub(crate) fn speculate(&self, transcript: &str, language: &str, context: &ContextSnapshot) {
+        let profile = self.select(context);
+        if !profile.ai_enabled
+            || !crate::dictation::refiner::selected(profile.model.as_ref())
+            || crate::labs::voice_prompt()
+        {
+            return;
+        }
+        let _ = self.process_cancellable_with(
+            transcript,
+            language,
+            context,
+            &AtomicBool::new(false),
+            Source::Dictation,
+            None,
+        );
+    }
+
     pub fn process_cancellable(
         &self,
         transcript: &str,

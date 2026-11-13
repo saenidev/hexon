@@ -441,15 +441,14 @@ impl DictationWorker {
             _ => crate::history::Recording::keep(&samples),
         };
         let prepare_ms = submitted_at.elapsed().as_millis();
+        // Fork: a round that heard all of this clip's speech already has
+        // its transcript (`dictation::rounds`).
+        let round = crate::dictation::rounds::claim();
         let offline = Box::new(move |model: &mut WarmTranscriber, samples: Vec<f32>| {
-            let _busy = DictationInference::begin();
-            let transcriber = model
-                .activate(&selection)
-                .map_err(|error| error.to_string())?;
-            crate::dictation::vocabulary::for_capture(&screen_terms, || {
-                transcriber.transcribe(samples)
-            })
-            .map_err(|error| error.to_string())
+            if let Some(text) = round.and_then(|round| round.reuse(samples.len())) {
+                return Ok(text);
+            }
+            whole_clip(model, samples, &screen_terms)
         });
         // Fork: wake the local refiner while the speech model works.
         crate::dictation::refiner::wake();
@@ -925,6 +924,23 @@ pub(crate) fn prioritize_inference_thread() {
 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn prioritize_inference_thread() {}
+
+/// One whole-clip run with the selected model, as a release and a round
+/// (`dictation::rounds`) both do it.
+#[cfg(target_os = "macos")]
+pub(crate) fn whole_clip(
+    model: &mut WarmTranscriber,
+    samples: Vec<f32>,
+    screen_terms: &[String],
+) -> Result<String, String> {
+    let _busy = DictationInference::begin();
+    let (_, selection) = crate::app_settings::transcription_selection();
+    let transcriber = model
+        .activate(&selection)
+        .map_err(|error| error.to_string())?;
+    crate::dictation::vocabulary::for_capture(screen_terms, || transcriber.transcribe(samples))
+        .map_err(|error| error.to_string())
+}
 
 static DICTATION_INFERENCE: AtomicUsize = AtomicUsize::new(0);
 

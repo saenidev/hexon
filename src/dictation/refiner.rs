@@ -395,12 +395,23 @@ pub(crate) fn refine(
         screen_part(vocabulary, &seen),
         user_turn(&spoken)
     );
+    // The same prompt answered a moment ago (a round's early run, or one
+    // still on its way) gives the same text: the decoding is greedy.
+    if let Some(answer) = answered(&prompt, until) {
+        tracing::info!(
+            mode,
+            total_ms = started.elapsed().as_millis() as u64,
+            "local refiner answer was ready"
+        );
+        return answer;
+    }
     // Phonon's output budget is 1.5 x the transcript's tokens + 32; a token
     // is about four characters here, and the length guard catches the rest.
     let budget = spoken.len() * 2 / 5 + 48;
     let answer = match complete(port, slot, &prompt, budget, left(until)) {
         Ok(answer) => answer,
         Err(error) => {
+            asking_ended(&prompt, None);
             // A dead server is found here; the next dictation starts a new one.
             forget(port);
             return Err(error);
@@ -420,7 +431,57 @@ pub(crate) fn refine(
     if answer.read_tokens > spoken.len() / 2 + 64 {
         unprime(slot);
     }
-    guarded(&spoken, &answer.text).map(|answer| spelled(&answer, vocabulary))
+    let refined = guarded(&spoken, &answer.text).map(|answer| spelled(&answer, vocabulary));
+    asking_ended(&prompt, refined.as_ref().ok().cloned());
+    refined
+}
+
+/// The last few prompts and their final text, and the prompts being asked.
+struct Asked {
+    answers: std::collections::VecDeque<(String, String)>,
+    asking: Vec<String>,
+}
+
+static ASKED: Mutex<Asked> = Mutex::new(Asked {
+    answers: std::collections::VecDeque::new(),
+    asking: Vec::new(),
+});
+static ASKED_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
+
+/// The text `prompt` already produced, waiting until `until` for a request
+/// with the same prompt that is under way. `None` makes the caller the one
+/// asking; it must call [`asking_ended`] afterwards.
+fn answered(prompt: &str, until: Instant) -> Option<Result<String>> {
+    let mut asked = ASKED.lock().unwrap_or_else(|poison| poison.into_inner());
+    loop {
+        if let Some((_, text)) = asked.answers.iter().find(|(asked, _)| asked == prompt) {
+            return Some(Ok(text.clone()));
+        }
+        if !asked.asking.iter().any(|asking| asking == prompt) {
+            asked.asking.push(prompt.to_owned());
+            return None;
+        }
+        let left = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Some(Err(eyre!("the local rewrite ran past its deadline")));
+        }
+        asked = ASKED_CHANGED
+            .wait_timeout(asked, left)
+            .unwrap_or_else(|poison| poison.into_inner())
+            .0;
+    }
+}
+
+fn asking_ended(prompt: &str, text: Option<String>) {
+    let mut asked = ASKED.lock().unwrap_or_else(|poison| poison.into_inner());
+    asked.asking.retain(|asking| asking != prompt);
+    if let Some(text) = text {
+        asked.answers.push_back((prompt.to_owned(), text));
+        while asked.answers.len() > 8 {
+            asked.answers.pop_front();
+        }
+    }
+    ASKED_CHANGED.notify_all();
 }
 
 struct Answer {

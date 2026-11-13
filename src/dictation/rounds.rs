@@ -1,0 +1,254 @@
+//! Rounds (fork addition): do a dictation's work during its pauses, so a
+//! release that follows a pause has nothing left to do.
+//!
+//! The idea is Phonon's (`sidecar/stream_asr.py`, "quiet reuse"). When the
+//! speaker pauses, a round transcribes the whole recording so far with the
+//! ordinary whole-clip model and then runs the mode's processing on that
+//! transcript, which leaves the local refiner's answer in its cache. If only
+//! silence follows the round, the release's transcript is the round's: it
+//! heard every word. Speech after a round makes it stale, and the release
+//! runs as it always did.
+//!
+//! One capture is one state machine ([`Capture`]): `Listening` until a pause,
+//! `Running` while its round is on the speech engine, then `Listening` again
+//! holding that round's transcript. The recording loop sends it `tick`s and
+//! one `finishing`; the engine's whole-clip closure asks `reuse`.
+//!
+//! On while the file `fork-rounds` exists in Hex's support folder.
+
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use crate::dictation::context::ContextSnapshot;
+
+/// Quiet a round must be followed by, in 16 kHz samples (0.1 s, as Phonon).
+const QUIET_REUSE: usize = 1_600;
+/// The shortest recording a round is worth (0.5 s).
+const SHORTEST: usize = 8_000;
+/// The least time between two rounds' starts; a longer round waits three
+/// times its own length, so rounds use at most a third of the engine.
+const SPACING: Duration = Duration::from_millis(500);
+
+/// A round's result: the transcript of the recording's first `samples`.
+struct Round {
+    samples: usize,
+    text: String,
+}
+
+struct Inner {
+    running: bool,
+    finishing: bool,
+    last_started: Option<Instant>,
+    last_cost: Duration,
+    /// How much of the recording the last started round took.
+    started_through: usize,
+    round: Option<Round>,
+    /// Where the last speech heard so far ends, in samples.
+    speech_end: usize,
+}
+
+/// One capture's rounds.
+pub(crate) struct Capture {
+    id: u64,
+    inner: Mutex<Inner>,
+}
+
+static CURRENT: Mutex<Option<Arc<Capture>>> = Mutex::new(None);
+/// The app in front, as the recognition loop last saw it.
+static CONTEXT: Mutex<Option<ContextSnapshot>> = Mutex::new(None);
+
+/// Whether rounds are switched on. Read from disk at most every two seconds.
+pub(crate) fn on() -> bool {
+    static CHECKED_MS: AtomicU64 = AtomicU64::new(0);
+    static ON: AtomicBool = AtomicBool::new(false);
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    let now = START.get_or_init(Instant::now).elapsed().as_millis() as u64 + 1;
+    let checked = CHECKED_MS.load(Ordering::Acquire);
+    if checked == 0 || now.saturating_sub(checked) > 2_000 {
+        let on = crate::app_paths::support_dir().is_ok_and(|dir| dir.join("fork-rounds").exists());
+        ON.store(on, Ordering::Release);
+        CHECKED_MS.store(now, Ordering::Release);
+    }
+    ON.load(Ordering::Acquire)
+}
+
+/// The recognition loop's current context, for a round's processing.
+pub(crate) fn focus(context: &ContextSnapshot) {
+    *CONTEXT.lock().unwrap_or_else(|poison| poison.into_inner()) = Some(context.clone());
+}
+
+fn capture(id: u64) -> Arc<Capture> {
+    let mut current = CURRENT.lock().unwrap_or_else(|poison| poison.into_inner());
+    if let Some(capture) = current.as_ref().filter(|capture| capture.id == id) {
+        return capture.clone();
+    }
+    let capture = Arc::new(Capture {
+        id,
+        inner: Mutex::new(Inner {
+            running: false,
+            finishing: false,
+            last_started: None,
+            last_cost: Duration::ZERO,
+            started_through: 0,
+            round: None,
+            speech_end: 0,
+        }),
+    });
+    *current = Some(capture.clone());
+    capture
+}
+
+/// The recording `id` has `samples` so far, its last speech ends at
+/// `speech_end`, and it is `quiet` now. Starts a round when the speaker has
+/// just paused after speech no round has heard.
+pub(crate) fn tick(id: u64, samples: &[f32], speech_end: usize, quiet: bool) {
+    if !on() {
+        return;
+    }
+    let capture = capture(id);
+    let mut inner = capture
+        .inner
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    inner.speech_end = speech_end;
+    let heard_everything = speech_end + QUIET_REUSE <= inner.started_through;
+    let spaced = inner
+        .last_started
+        .is_none_or(|at| at.elapsed() >= SPACING.max(inner.last_cost * 3));
+    if inner.running
+        || inner.finishing
+        || !quiet
+        || speech_end == 0
+        || heard_everything
+        || samples.len() < SHORTEST
+        || speech_end + QUIET_REUSE > samples.len()
+        || !spaced
+    {
+        return;
+    }
+    inner.running = true;
+    inner.last_started = Some(Instant::now());
+    inner.started_through = samples.len();
+    drop(inner);
+    run(capture, samples.to_vec());
+}
+
+/// The recording `id` is ending and its last speech ends at `speech_end`
+/// (the kept tail included). No more rounds start.
+pub(crate) fn finishing(id: u64, speech_end: usize) {
+    let current = CURRENT
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .clone();
+    if let Some(capture) = current.filter(|capture| capture.id == id) {
+        let mut inner = capture
+            .inner
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        inner.finishing = true;
+        inner.speech_end = speech_end;
+    }
+}
+
+/// The capture now ending, for its whole-clip run to ask [`Capture::reuse`].
+pub(crate) fn claim() -> Option<Arc<Capture>> {
+    CURRENT
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .clone()
+        .filter(|capture| {
+            capture
+                .inner
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .finishing
+        })
+}
+
+impl Capture {
+    /// The transcript of a clip of `clip_samples`, when a round heard all of
+    /// its speech. Called on the engine thread, after any round still running.
+    pub(crate) fn reuse(&self, clip_samples: usize) -> Option<String> {
+        let inner = self.inner.lock().unwrap_or_else(|poison| poison.into_inner());
+        let round = inner.round.as_ref()?;
+        let covers = round.samples <= clip_samples && inner.speech_end + QUIET_REUSE <= round.samples;
+        tracing::info!(
+            covers,
+            round_ms = round.samples / 16,
+            clip_ms = clip_samples / 16,
+            speech_end_ms = inner.speech_end / 16,
+            "release checked the last round"
+        );
+        covers.then(|| round.text.clone())
+    }
+}
+
+/// Transcribes `samples` on the speech engine, then, if the speaker is still
+/// quiet, runs the mode's processing on the transcript so its rewrite is
+/// ready. The engine skips the round when a release got there first.
+fn run(capture: Arc<Capture>, samples: Vec<f32>) {
+    let spawned = std::thread::Builder::new()
+        .name("dictation-round".into())
+        .spawn(move || {
+            let started = Instant::now();
+            let length = samples.len();
+            let on_engine = capture.clone();
+            let transcript = crate::transcription::engine::TranscriptionEngine::shared()
+                .and_then(|engine| {
+                    engine
+                        .background(move |model| {
+                            let text = crate::parakeet::whole_clip(model, samples, &[]).ok()?;
+                            // Stored here, on the engine thread, so a release
+                            // queued behind this round finds it.
+                            on_engine
+                                .inner
+                                .lock()
+                                .unwrap_or_else(|poison| poison.into_inner())
+                                .round = Some(Round {
+                                samples: length,
+                                text: text.clone(),
+                            });
+                            Some(text)
+                        })
+                        .ok()
+                })
+                .flatten()
+                .flatten();
+            let still_quiet = {
+                let mut inner = capture
+                    .inner
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner());
+                inner.running = false;
+                inner.last_cost = started.elapsed();
+                inner.speech_end + QUIET_REUSE <= length
+            };
+            let Some(transcript) = transcript else {
+                return;
+            };
+            tracing::info!(
+                round_ms = length / 16,
+                cost_ms = started.elapsed().as_millis() as u64,
+                still_quiet,
+                "round transcribed"
+            );
+            if !still_quiet {
+                return;
+            }
+            let context = CONTEXT
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .clone()
+                .unwrap_or_default();
+            let (_, selection) = crate::app_settings::transcription_selection();
+            crate::dictation::config::dictation_profiles().speculate(
+                transcript.trim(),
+                &selection.language,
+                &context,
+            );
+        });
+    if let Err(error) = spawned {
+        tracing::warn!(%error, "could not start a dictation round");
+    }
+}

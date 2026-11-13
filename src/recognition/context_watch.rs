@@ -56,6 +56,7 @@ impl ContextWatch {
         let switched_app = self.snapshot.application != next.application;
         self.snapshot = next;
         crate::dictation::vocabulary::focus(&self.snapshot);
+        crate::dictation::rounds::focus(&self.snapshot);
         if switched_app {
             events.emit(&VoiceEvent::Context {
                 timestamp_ms: now_ms(),
