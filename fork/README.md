@@ -36,6 +36,17 @@ Measured on real dictations (`fork/bench-refiner.py`), same text out:
    two to five times slower; the wake-up overlaps the transcription.
 4. The server runs in macOS's interactive scheduling tier.
 
+## Rounds
+
+`src/dictation/rounds.rs`: when the speaker pauses, a round transcribes the
+whole recording so far and runs the mode's processing on it, which leaves the
+refiner's answer in its cache. A release that only silence follows reuses
+both, so nothing is left to do at key-up. Speech after a round makes it stale
+and the release runs as before. The method is Phonon's "quiet reuse"
+(`sidecar/stream_asr.py`). On while the file `fork-rounds` exists in
+`~/Library/Application Support/hex/`; remove the file to turn it off.
+`fork/try-rounds.py` tests it through the real microphone (it speaks aloud).
+
 ## Updates
 
 `fork/update.sh` merges upstream's newest release tag into this branch,
