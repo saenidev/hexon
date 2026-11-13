@@ -288,6 +288,16 @@ const WAKE_SLOT: usize = 4;
 /// five times slower (measured: 182 ms against 86 ms, spikes past 500 ms).
 /// Does nothing unless the server is already running.
 pub(crate) fn wake() {
+    // One wake-up per release: the release and the hand-off to the speech
+    // model both ask.
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    {
+        let mut last = LAST.lock().unwrap_or_else(|poison| poison.into_inner());
+        if last.is_some_and(|at| at.elapsed() < Duration::from_millis(400)) {
+            return;
+        }
+        *last = Some(Instant::now());
+    }
     let port = match SERVER.try_lock().as_deref() {
         Ok(Server::Ready { port, .. }) => *port,
         _ => return,

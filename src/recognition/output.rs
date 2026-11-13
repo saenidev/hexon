@@ -129,6 +129,9 @@ pub(super) fn finish_dictation_with(
     events: &mut EventLog,
     indicator: DictationSink<'_>,
 ) -> Result<FinishResult> {
+    // Fork: wake the local refiner at the release itself, before the tail is
+    // recorded, so it has the longest head start.
+    crate::dictation::refiner::wake();
     let clip = match capture.finish_with_tail(ended_at, tail)? {
         Finish::Transcribe(clip) if !clip.is_near_silent() => clip,
         // The microphone failed first and the audio owner kept what it
