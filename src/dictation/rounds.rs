@@ -151,35 +151,35 @@ pub(crate) fn released() {
 }
 
 /// The recording `id` is ending and its last speech ends at `speech_end`
-/// (the kept tail included). No more rounds start.
+/// (the kept tail included). No more rounds start. The current capture
+/// becomes this recording's and no other's: with rounds off, or for a
+/// recording that never ticked, an earlier capture's round must not answer.
 pub(crate) fn finishing(id: u64, speech_end: usize) {
-    let current = CURRENT
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner())
-        .clone();
-    if let Some(capture) = current.filter(|capture| capture.id == id) {
-        let mut inner = capture
-            .inner
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        inner.finishing = true;
-        inner.speech_end = speech_end;
+    if !on() {
+        *CURRENT.lock().unwrap_or_else(|poison| poison.into_inner()) = None;
+        return;
     }
+    let capture = capture(id);
+    let mut inner = capture
+        .inner
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    inner.finishing = true;
+    inner.speech_end = speech_end;
 }
 
 /// The capture now ending, for its whole-clip run to ask [`Capture::reuse`].
+/// Taken, so one capture answers one release.
 pub(crate) fn claim() -> Option<Arc<Capture>> {
-    CURRENT
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner())
-        .clone()
-        .filter(|capture| {
-            capture
-                .inner
-                .lock()
-                .unwrap_or_else(|poison| poison.into_inner())
-                .finishing
-        })
+    let mut current = CURRENT.lock().unwrap_or_else(|poison| poison.into_inner());
+    let finishing = current.as_ref().is_some_and(|capture| {
+        capture
+            .inner
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .finishing
+    });
+    if finishing { current.take() } else { None }
 }
 
 impl Capture {
