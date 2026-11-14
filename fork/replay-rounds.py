@@ -59,10 +59,34 @@ finally:
     elif os.path.exists(SWITCH):
         os.remove(SWITCH)
 
+cache = json.load(open(os.path.expanduser("~/Library/Application Support/hex-fork/compare-phonon.json")))
+
+
+def errors(reference, got):
+    row = list(range(len(got) + 1))
+    for i, a in enumerate(reference, 1):
+        diagonal, row[0] = row[0], i
+        for j, b in enumerate(got, 1):
+            above = row[j]
+            row[j] = diagonal if a == b else 1 + min(diagonal, above, row[j - 1])
+            diagonal = above
+    return row[-1]
+
+
 lost = 0
+total = {"off": 0, "on": 0, "words": 0}
 for (wav, phonon), off, on in zip(clips, heard[False], heard[True]):
     a, b = words(off), words(on)
+    referee = cache.get(os.path.basename(os.path.dirname(wav)), {}).get("referee", "")
+    truth = [w for w in words(referee) if w not in ("um", "uh")]
+    if truth:
+        total["words"] += len(truth)
+        total["off"] += errors(truth, [w for w in a if w not in ("um", "uh")])
+        total["on"] += errors(truth, [w for w in b if w not in ("um", "uh")])
     mark = "same " if a == b else ("SHORTER" if len(b) < len(a) else "differs")
     lost += mark == "SHORTER"
-    print(f"[{mark}]\n   off: {off[:170]}\n   on : {on[:170]}")
+    if mark != "same ":
+        print(f"[{mark}]\n   said: {referee.strip()[:170]}\n   off : {off[:170]}\n   on  : {on[:170]}")
 print(f"\n{len(clips)} clips: rounds on gave fewer words on {lost}")
+if total["words"]:
+    print(f"against the referee ({total['words']} words): off {total['off']} wrong ({100*total['off']/total['words']:.1f}%), on {total['on']} wrong ({100*total['on']/total['words']:.1f}%)")

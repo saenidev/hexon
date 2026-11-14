@@ -1321,7 +1321,10 @@ impl DictationCapture {
         // go has no word still sounding, so the capture ends almost at once
         // instead of waiting out the base tail.
         let released = recording.frame_at(ended_at);
-        if through >= ended_at + QUIET_RELEASE_TAIL
+        // Only with rounds on: the owner reported lost and wrong words, and a
+        // short tail can cut a last word the speech detector missed.
+        if rounds::on()
+            && through >= ended_at + QUIET_RELEASE_TAIL
             && recording.voice.frames() >= released
             && released >= recording.voice.first + quiet_before_release()
             && (released - quiet_before_release()..released)
