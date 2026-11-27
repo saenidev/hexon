@@ -269,3 +269,77 @@ fn run(capture: Arc<Capture>, samples: Vec<f32>) {
         tracing::warn!(%error, "could not start a dictation round");
     }
 }
+
+// The fork's hooks into the recording itself (`dictation.rs`), kept here so
+// that upstream's file carries as little of the fork as possible.
+
+/// Quiet 20 ms frames before a release (300 ms) that mean the speaker had
+/// finished, and the short tail such a release keeps.
+const QUIET_BEFORE_RELEASE_FRAMES: usize = 15;
+const QUIET_RELEASE_TAIL: Duration = Duration::from_millis(40);
+/// With rounds on, 160 ms of quiet is enough: the pause already started a
+/// round, and Phonon keeps no tail at all.
+const QUIET_BEFORE_RELEASE_FRAMES_ROUNDS: usize = 8;
+/// A pause this long (120 ms) starts a round.
+const ROUND_PAUSE_FRAMES: usize = 6;
+
+fn quiet_before_release() -> usize {
+    if on() {
+        QUIET_BEFORE_RELEASE_FRAMES_ROUNDS
+    } else {
+        QUIET_BEFORE_RELEASE_FRAMES
+    }
+}
+
+/// The short tail a release at `ended_at` keeps when the speaker was already
+/// quiet for a while before letting go: no word is still sounding, so the
+/// capture ends almost at once instead of waiting out the base tail. Only
+/// with rounds on: the owner reported lost and wrong words, and a short tail
+/// can cut a last word the speech detector missed.
+pub(super) fn quiet_release(
+    recording: &super::Recording,
+    ended_at: crate::audio::CaptureInstant,
+    through: crate::audio::CaptureInstant,
+) -> Option<Duration> {
+    let released = recording.frame_at(ended_at);
+    let voice = &recording.voice;
+    (on()
+        && through >= ended_at + QUIET_RELEASE_TAIL
+        && voice.frames() >= released
+        && released >= voice.first + quiet_before_release()
+        && (released - quiet_before_release()..released).all(|frame| !voice.is_speech(frame)))
+    .then_some(QUIET_RELEASE_TAIL)
+}
+
+impl super::VoiceTrack {
+    /// Where the last speech heard ends, in clip samples. Speech older than
+    /// the kept history counts as ending where the history begins.
+    pub(super) fn last_speech_end(&self) -> usize {
+        (self.first..self.frames())
+            .rev()
+            .find(|&frame| self.is_speech(frame))
+            .map_or(self.first, |frame| frame + 1)
+            * Self::FRAME
+    }
+
+    /// Whether the last `frames` frames were all quiet.
+    fn quiet_for(&self, frames: usize) -> bool {
+        let heard = self.frames();
+        heard >= self.first + frames && (heard - frames..heard).all(|frame| !self.is_speech(frame))
+    }
+}
+
+impl super::DictationCapture {
+    /// Tells this recording's rounds what has been recorded, so a pause can
+    /// start one.
+    pub fn rounds_tick(&self) {
+        if let Some(recording) = self.recording.as_ref().filter(|r| r.intentional) {
+            tick(
+                recording.started_at.as_nanos(),
+                &recording.samples,
+                recording.voice.last_speech_end(),
+                recording.voice.quiet_for(ROUND_PAUSE_FRAMES),
+            );
+        }
+    }
+}

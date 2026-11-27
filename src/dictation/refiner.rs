@@ -354,6 +354,36 @@ pub(crate) fn wake() {
     });
 }
 
+/// [`refine`] as the processor reports it: the text, or none and the
+/// reason, with how long it took and which model ran.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn refine_observed(
+    transcript: &str,
+    context: &ContextSnapshot,
+    vocabulary: &[VocabularyEntry],
+    model: Option<&Model>,
+    deadline: Duration,
+    cancelled: &AtomicBool,
+    profile: &str,
+) -> (
+    Option<String>,
+    crate::dictation::processor::ProcessingObservation,
+) {
+    let started = Instant::now();
+    let mode = model.and_then(|model| model.variant.as_deref());
+    let (text, fallback) = match refine(transcript, context, vocabulary, mode, deadline, cancelled) {
+        Ok(text) => (Some(text), None),
+        Err(error) => (None, Some(error.to_string())),
+    };
+    let observation = crate::dictation::processor::ProcessingObservation {
+        profile: profile.into(),
+        latency_ms: started.elapsed().as_millis() as u64,
+        model: model.map(|model| format!("{}/{}", model.provider, model.id)),
+        fallback,
+    };
+    (text, observation)
+}
+
 /// The refined text for one transcript, or why the caller must fall back.
 pub(crate) fn refine(
     transcript: &str,

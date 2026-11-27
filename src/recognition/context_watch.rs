@@ -7,10 +7,11 @@ use std::time::{Duration, Instant};
 
 use color_eyre::Result;
 
+use crate::continuation::InputActivity;
 use crate::desktop::events::{EventLog, VoiceEvent, now_ms};
+use crate::dictation::caret_text::CaretTextRead;
 use crate::dictation::context::{CaptureRefresh, ContextMonitor, ContextSnapshot};
 use crate::dictation::screen_vocabulary::ScreenVocabulary;
-use crate::suppression::InputActivity;
 
 /// How long a finished shortcut waits for the page its capture asked to
 /// refresh before handing the worker a context with no page.
@@ -26,8 +27,10 @@ pub(super) struct ContextWatch {
     activity: InputActivity,
     /// The one refresh this capture owes, if any.
     capture: CaptureRefresh,
-    /// Labs › Screen vocabulary's one read, for this capture.
+    /// Labs › Words on screen's one read, for this capture.
     screen: ScreenVocabulary,
+    /// Labs › Rewrite reads nearby text's one read, for this capture.
+    caret: CaretTextRead,
 }
 
 impl ContextWatch {
@@ -38,6 +41,7 @@ impl ContextWatch {
             activity,
             capture: CaptureRefresh::default(),
             screen: ScreenVocabulary::default(),
+            caret: CaretTextRead::default(),
         }
     }
 
@@ -70,6 +74,7 @@ impl ContextWatch {
     /// press a chord discards, so nothing reads the page or the screen yet.
     pub(super) fn begin(&mut self) {
         self.screen.cancel();
+        self.caret.cancel();
         self.capture.begin();
     }
 
@@ -80,6 +85,7 @@ impl ContextWatch {
     pub(super) fn intend(&mut self) {
         let pending = self.capture.pending();
         self.screen.start(pending);
+        self.caret.start(pending);
         let monitor = &self.monitor;
         self.capture.intend(|| monitor.request_refresh());
     }
@@ -88,6 +94,7 @@ impl ContextWatch {
     /// and a late screen vocabulary read is discarded.
     pub(super) fn cancel(&mut self) {
         self.screen.cancel();
+        self.caret.cancel();
         self.capture.cancel();
     }
 
@@ -97,12 +104,15 @@ impl ContextWatch {
     /// real asks for its page here, and a finish with no capture at all (the
     /// loop's own context) returns it unchanged.
     pub(super) fn finish(&mut self, events: &mut EventLog) -> Result<ContextSnapshot> {
-        let snapshot = self.finish_snapshot(events)?;
+        let mut snapshot = self.finish_snapshot(events)?;
         // Fork: the window's terms go to the local refiner
         // (`refiner::set_screen_candidates`), not to the speech model. Handing
         // them to the speech model makes it give up the live stream and
         // transcribe the whole clip again after the release.
         let _ = self.screen.take();
+        if let Some(caret) = self.caret.take() {
+            snapshot.caret_text = Some(caret);
+        }
         Ok(snapshot)
     }
 

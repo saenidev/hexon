@@ -1,4 +1,4 @@
-//! Labs › Screen vocabulary: the uncommon names and terms visible in the
+//! Labs › Words on screen: the uncommon names and terms visible in the
 //! focused window, as temporary vocabulary for one dictation.
 //!
 //! The macOS reader that collects the window's text lives in
@@ -39,7 +39,8 @@ const UNIT_SUFFIXES: [&str; 32] = [
 /// Terms in `text` that look like names or technical terms, most frequent
 /// first and then by first appearance, each once, and never one in `known`
 /// (case-insensitive).
-#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+// Fork: on macOS only tests call it now (the screen read uses `extract_up_to`).
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn extract(text: &str, known: &[String]) -> Vec<String> {
     extract_up_to(text, known, MAX_TERMS)
 }
@@ -93,7 +94,7 @@ pub(crate) fn extract_up_to(text: &str, known: &[String], most: usize) -> Vec<St
 }
 
 /// The accessible text of the focused window of the application in front,
-/// when Labs › Screen vocabulary is on. Never Hex's own window. Only the
+/// when Labs › Words on screen is on. Never Hex's own window. Only the
 /// number of terms and the read time are logged, never the text or a term.
 #[cfg(target_os = "macos")]
 pub(crate) fn from_focused_window() -> Option<Vec<String>> {
