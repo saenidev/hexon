@@ -14,8 +14,11 @@
 /// Hesitations and filler words: deleting them is the rewrite's job. The
 /// owner deletes a filler "like" ("realism is always like a good baseline")
 /// in the owner's own edits, so it counts as one.
-const HESITATIONS: [&str; 12] = [
+const HESITATIONS: [&str; 19] = [
     "um", "umm", "uh", "uhh", "er", "erm", "hmm", "mm", "ah", "like", "you", "know",
+    // Discourse markers on their own ("so yeah", "okay"): the owner deletes
+    // them in their own edits too.
+    "so", "yeah", "okay", "ok", "well", "right", "anyway",
 ];
 const CORRECTION_CUES: [&str; 9] = [
     "no",
@@ -170,7 +173,9 @@ pub(super) fn restore(spoken: &str, answer: &str) -> String {
         return answer.to_owned();
     }
     // (insert at this byte of the answer, the words to insert)
-    let mut inserts: Vec<(usize, String)> = Vec::new();
+    // (insert at this byte of the answer, the words, whether the word after
+    // them loses its sentence-start capital)
+    let mut inserts: Vec<(usize, String, bool)> = Vec::new();
     let mut put = |at: usize, from: usize, to: usize, before_end: bool| {
         if meant(&said, from, to) {
             return;
@@ -194,14 +199,26 @@ pub(super) fn restore(spoken: &str, answer: &str) -> String {
             *head = head.to_lowercase();
         }
         let joined = text.join(" ");
-        inserts.push((
-            at,
-            if before_end {
-                format!(" {joined}")
-            } else {
-                format!("{joined} ")
-            },
-        ));
+        // Put back where a sentence starts, the words take the capital and
+        // the next word gives it up, unless it was said with one.
+        let sentence_start = !before_end && {
+            let head = answer[..at].trim_end();
+            head.is_empty() || head.ends_with(['.', '!', '?'])
+        };
+        let next_said_lower = said
+            .get(to)
+            .is_some_and(|word| word.text.starts_with(char::is_lowercase));
+        inserts.push(if before_end {
+            (at, format!(" {joined}"), false)
+        } else if sentence_start {
+            (
+                at,
+                format!("{} ", super::openers::capitalized(&joined)),
+                next_said_lower,
+            )
+        } else {
+            (at, format!("{joined} "), false)
+        });
     };
     // A number the model wrote in digits takes the words around it in
     // ("$1.5 million" for "one point five million dollars").
@@ -238,7 +255,11 @@ pub(super) fn restore(spoken: &str, answer: &str) -> String {
         return answer.to_owned();
     }
     let mut out = answer.to_owned();
-    for (at, text) in inserts.into_iter().rev() {
+    for (at, text, lower_next) in inserts.into_iter().rev() {
+        if lower_next && let Some(first) = out[at..].chars().next() {
+            let lower: String = first.to_lowercase().collect();
+            out.replace_range(at..at + first.len_utf8(), &lower);
+        }
         out.insert_str(at, &text);
     }
     out

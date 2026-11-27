@@ -66,7 +66,10 @@ def clips(limit, longest_s):
     return chosen[::step][:limit]
 
 
-def play(path, rate):
+def play(path, rate, early_ms=0):
+    """Plays `path` into the loopback device; returns when the key should go
+    up: when the audio ends, or `early_ms` before it (the rest keeps playing,
+    as a last word still sounding at the release)."""
     with wave.open(path) as handle:
         source_rate = handle.getframerate()
         pcm = np.frombuffer(handle.readframes(handle.getnframes()), dtype="<i2").astype(np.float32) / 32768
@@ -75,10 +78,13 @@ def play(path, rate):
     # The device's own rate: linear resampling is plenty for speech.
     times = np.arange(int(len(pcm) * rate / source_rate)) * source_rate / rate
     audio = np.interp(times, np.arange(len(pcm)), pcm).astype(np.float32)
-    sd.play(np.stack([audio, audio], axis=1), samplerate=rate, device=DEVICE, blocking=True)
+    started = time.time()
+    sd.play(np.stack([audio, audio], axis=1), samplerate=rate, device=DEVICE, blocking=False)
+    release_at = started + len(audio) / rate - early_ms / 1000
+    time.sleep(max(0, release_at - time.time()))
 
 
-def run(items, rounds, overhead_ms):
+def run(items, rounds, overhead_ms, early_ms=0):
     if rounds:
         open(SWITCH, "w").close()
     elif os.path.exists(SWITCH):
@@ -95,9 +101,10 @@ def run(items, rounds, overhead_ms):
         deadline = time.time() + 5
         while state() != "recording" and time.time() < deadline:
             time.sleep(0.02)
-        play(clip["wav"], rate)
+        play(clip["wav"], rate, early_ms)
         released = time.time()
         out, _ = hex_cli("dictation", "stop", "--print")
+        sd.wait()
         ms = (time.time() - released) * 1000 - overhead_ms
         text = out.stdout.strip()
         results[clip["id"]] = {"text": text, "ms": ms, "code": out.returncode}
@@ -111,6 +118,8 @@ def main():
     parser.add_argument("--longest", type=float, default=12)
     parser.add_argument("--rounds", action="store_true", help="run rounds off and on")
     parser.add_argument("--on", action="store_true", help="rounds on only")
+    parser.add_argument("--early", type=int, default=0,
+                        help="release this many ms before the audio ends (the last word still sounding)")
     parser.add_argument("--out", default="")
     args = parser.parse_args()
     items = clips(args.limit, args.longest)
@@ -119,7 +128,7 @@ def main():
     overhead = statistics.median(overheads)
     print(f"{len(items)} clips; CLI start-up {overhead:.0f} ms (subtracted)")
     settings = [False, True] if args.rounds else [args.on]
-    results = {f"rounds-{'on' if r else 'off'}": run(items, r, overhead) for r in settings}
+    results = {f"rounds-{'on' if r else 'off'}": run(items, r, overhead, args.early) for r in settings}
     if os.path.exists(SWITCH):
         os.remove(SWITCH)
     out = args.out or os.path.join(HERE, "results", time.strftime("live-%Y%m%d-%H%M%S.json"))

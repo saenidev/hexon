@@ -26,6 +26,8 @@ def main():
     parser.add_argument("--corpus", action="store_true",
                         help="the owner's recordings live_release.py uses, instead of the spoken cases")
     parser.add_argument("--longest", type=float, default=15)
+    parser.add_argument("--early", type=int, default=0,
+                        help="release this many ms before the audio ends; Phonon's microphone stops there")
     parser.add_argument("--out", default="")
     args = parser.parse_args()
     cases = {c["id"]: c for c in run_text.load_cases(["fork"])}
@@ -57,7 +59,17 @@ def main():
             phonon.send({"cmd": "prewarm"})
             phonon.send({"cmd": "stream_start", "id": rid, "app": APPS[case["mode"]]})
             started = time.time()
-            frames = len(pcm) // 2
+            # The key goes up `early` ms before the audio ends: Phonon's
+            # recording (and stream) stops there, as its app's does.
+            frames = max(CHUNK, len(pcm) // 2 - args.early * 16)
+            if frames * 2 < len(pcm):
+                # The WAV its app writes ends at the release too.
+                cut = os.path.join("/tmp/hex-bench-phonon-cut", os.path.basename(path))
+                os.makedirs(os.path.dirname(cut), exist_ok=True)
+                with wave.open(cut, "wb") as out:
+                    out.setnchannels(1); out.setsampwidth(2); out.setframerate(16000)
+                    out.writeframes(pcm[:frames * 2])
+                path = cut
             sent = 0
             while sent + CHUNK <= frames:
                 # Real time: a chunk is sent once its audio has been "spoken".
