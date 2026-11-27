@@ -43,11 +43,13 @@ def wer(reference, heard):
     return edits(ref, clean(heard)) / max(1, len(ref)), len(ref)
 
 
-def load():
+def load(since_ms=0):
     referee = json.load(open(REFEREE)) if os.path.exists(REFEREE) else {}
     clips = []
     for meta_path in sorted(glob.glob(os.path.join(CORPUS, "*/metadata.json"))):
         meta = json.load(open(meta_path))
+        if meta.get("created_at_unix_ms", 0) < since_ms:
+            continue
         if not meta.get("raw_transcript", "").strip():
             continue
         cid = meta["id"]
@@ -107,8 +109,10 @@ def main():
     parser.add_argument("systems", nargs="+")
     parser.add_argument("--hex", default=os.path.join(HERE, "../../target/release/hex"))
     parser.add_argument("--out", default="")
+    parser.add_argument("--since", default="", help="only recordings made at or after this local time, YYYY-MM-DD HH:MM")
     args = parser.parse_args()
-    clips = load()
+    since = int(time.mktime(time.strptime(args.since, "%Y-%m-%d %H:%M")) * 1000) if args.since else 0
+    clips = load(since)
     owner = run_text.owner_vocabulary()
     heard = {}
     results = {}

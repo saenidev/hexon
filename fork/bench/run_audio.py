@@ -29,7 +29,9 @@ AUDIO = os.path.expanduser("~/Library/Application Support/hex-fork/bench-audio")
 CACHE = os.path.expanduser("~/Library/Application Support/hex-fork/bench-transcripts.json")
 
 
-HEX_SUPPORT = os.path.expanduser("~/Library/Application Support/hex")
+# HEX_BENCH_SUPPORT=~/Library/Application Support/hex-test uses the Hex Test
+# copy's speech model instead of the installed Hex's (the same model).
+HEX_SUPPORT = os.path.expanduser(os.environ.get("HEX_BENCH_SUPPORT", "~/Library/Application Support/hex"))
 HEX_MODEL = "parakeet_unified_en"
 
 
