@@ -8,7 +8,7 @@ It doesn't include pasting.
 
 Usage: phonon_release.py [--limit N] [--voices v1,v2]
 """
-import argparse, base64, glob, os, statistics, sys, time, wave
+import argparse, base64, glob, json, os, shutil, statistics, sys, time, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -23,10 +23,29 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=60)
     parser.add_argument("--voices", default="kokoro-af_heart,say-Samantha")
+    parser.add_argument("--corpus", action="store_true",
+                        help="the owner's recordings live_release.py uses, instead of the spoken cases")
+    parser.add_argument("--longest", type=float, default=15)
+    parser.add_argument("--out", default="")
     args = parser.parse_args()
     cases = {c["id"]: c for c in run_text.load_cases(["fork"])}
-    clips = [p for v in args.voices.split(",") for p in sorted(glob.glob(os.path.join(AUDIO, v, "*.wav")))]
-    clips = [p for p in clips if os.path.basename(p)[:-4] in cases][: args.limit]
+    if args.corpus:
+        import live_release
+        corpus = live_release.clips(args.limit, args.longest)
+        clips = []
+        for clip in corpus:
+            # Phonon's engine takes a WAV inside a Corpus folder for its own.
+            copy = os.path.join("/tmp/hex-bench-corpus-wavs", clip["id"] + ".wav")
+            if not os.path.exists(copy):
+                os.makedirs(os.path.dirname(copy), exist_ok=True)
+                shutil.copyfile(clip["wav"], copy)
+            clips.append(copy)
+            cases[clip["id"]] = {"id": clip["id"], "mode": "minimal"}
+    else:
+        clips = [p for v in args.voices.split(",") for p in sorted(glob.glob(os.path.join(AUDIO, v, "*.wav")))]
+        clips = [p for p in clips if os.path.basename(p)[:-4] in cases][: args.limit]
+    texts = {}
+    crashes = 0
     phonon = Phonon("/tmp/hex-bench-phonon-home", log=open("/tmp/hex-bench-phonon-release.log", "w"))
     release_to_text, release_to_asr = [], []
     try:
@@ -53,18 +72,36 @@ def main():
                 phonon.send({"cmd": "stream_chunk", "id": rid, "pcm16": base64.b64encode(pcm[sent * 2:]).decode()})
             phonon.send({"cmd": "stream_finish", "id": rid})
             phonon.send({"cmd": "transcribe", "path": path, "id": rid, "source": "bar"})
-            heard = phonon._result("asr", rid)
-            asr_done = time.time()
-            phonon.send({"cmd": "polish", "text": heard.get("text", ""), "id": rid, "context": "", "app": APPS[case["mode"]]})
-            phonon._result("polish", rid)
+            heard = None
+            try:
+                heard = phonon._result("asr", rid)
+                asr_done = time.time()
+                phonon.send({"cmd": "polish", "text": heard.get("text", ""), "id": rid, "context": "",
+                             "app": APPS[case["mode"]]})
+                polished = phonon._result("polish", rid)
+            except Exception as error:  # noqa: BLE001
+                # Phonon's correction helper can crash (a UnicodeDecodeError
+                # in its sidecar) and reloads its model: counted, and the
+                # transcript stands in for the text, as the most Phonon
+                # could paste.
+                crashes += 1
+                texts[case["id"]] = {"text": (heard or {}).get("text", ""), "ms": None,
+                                     "crashed": str(error)[:120]}
+                print(f"{n + 1}/{len(clips)} {case['id']:<16} CRASHED ({error!r:.80}); waiting for it to recover", flush=True)
+                time.sleep(60)
+                continue
             done = time.time()
+            texts[case["id"]] = {"text": polished.get("text", ""), "ms": (done - released) * 1000}
             release_to_asr.append((asr_done - released) * 1000)
             release_to_text.append((done - released) * 1000)
             print(f"{n + 1}/{len(clips)} {case['id']:<16} speech {release_to_asr[-1]:5.0f} ms   text {release_to_text[-1]:5.0f} ms", flush=True)
     finally:
         phonon.close()
+    if args.out:
+        json.dump(texts, open(args.out, "w"), indent=1, ensure_ascii=False)
     q = lambda xs, p: sorted(xs)[int(p * (len(xs) - 1))]
-    print(f"\nPhonon, release to transcript: median {statistics.median(release_to_asr):.0f} ms, p90 {q(release_to_asr, .9):.0f}")
+    print(f"\nPhonon crashes: {crashes} of {len(clips)}")
+    print(f"Phonon, release to transcript: median {statistics.median(release_to_asr):.0f} ms, p90 {q(release_to_asr, .9):.0f}")
     print(f"Phonon, release to corrected text: median {statistics.median(release_to_text):.0f} ms, p90 {q(release_to_text, .9):.0f}")
 
 

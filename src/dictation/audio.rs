@@ -900,9 +900,9 @@ impl Owner {
         ended_at: CaptureInstant,
         tone: Duration,
     ) -> (Duration, Option<RecoveringAudioInputEvent>) {
-        // Fork: the key is up, so a round started now could only delay the
-        // release's own run.
-        crate::dictation::rounds::released();
+        // Fork: the key is up; no pause round starts, and a release round
+        // may use the tail's time (`dictation::rounds`).
+        self.capture.rounds_release();
         let started = Instant::now();
         loop {
             let state = self.capture.release_tail(ended_at, tone);

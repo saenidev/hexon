@@ -85,7 +85,9 @@ class Phonon:
                 continue
             if event.get("type") == "error":
                 raise RuntimeError(event.get("msg"))
-            if event.get("type") == "result" and event.get("kind") == kind:
+            # A streamed dictation sends partial transcripts first; only the
+            # final one is the dictation's text.
+            if event.get("type") == "result" and event.get("kind") == kind and not event.get("partial"):
                 return event
         raise TimeoutError(f"no {kind} result for {rid}")
 

@@ -102,12 +102,25 @@ owner's dictations the fork has the fewest word errors of any rewrite (9.3%;
 Phonon 11.9%, the fork before 10.3%). Hex's speech model hears better than
 Phonon's (55% against 48% of spoken clips word-perfect before any rewrite).
 
-Where Phonon is still ahead: release latency. Phonon transcribes and refines
-while the speaker talks and keeps no audio after the key goes up, so its text
-is ready 59 ms after the release (median, its own streaming protocol). This
-fork records a 200 ms tail after the release, then transcribes (about 120 ms)
-and refines (76 ms, or 83 ms with a full screen read ahead). Rounds (below)
-close most of that gap but are off on this Mac.
+Release latency, live (`live_release.py`): the owner's recordings played in
+real time into a silent loopback device that a test copy of Hex records, and
+the dictation stopped the moment the audio ends, as a key release would.
+Same 80 recordings for all three (Phonon through its own streaming protocol,
+`phonon_release.py --corpus`, which waits for its final transcript):
+
+| | release to text (median / p90) | word errors vs Whisper | vs the owner's edits |
+| --- | --- | --- | --- |
+| this fork, rounds off | 442 / 512 ms | 8.0% | 8.6% |
+| this fork, rounds on | 158 / 284 ms | 7.8% | 8.3% |
+| Phonon 1.1 | 37 / 115 ms | 9.9% | 13.0% |
+
+Phonon is faster because it keeps no audio after the release and its speech
+model streams incrementally; this fork keeps a tail (40 ms after a quiet
+release, else 200 ms) so a word still sounding at the release is not lost.
+With rounds on, 36 of 80 releases had everything ready (5 to 13 ms after the
+tail); the rest waited for the round of the pause just before the release.
+In today's benchmark runs Phonon's correction helper crashed twice (a
+UnicodeDecodeError in its sidecar) and took a minute to reload.
 
 ## Rounds
 
@@ -116,9 +129,19 @@ whole recording so far and runs the mode's processing on it, which leaves the
 refiner's answer in its cache. A release that only silence follows reuses
 both, so nothing is left to do at key-up. Speech after a round makes it stale
 and the release runs as before. The method is Phonon's "quiet reuse"
-(`sidecar/stream_asr.py`). On while the file `fork-rounds` exists in
-`~/Library/Application Support/hex/`; remove the file to turn it off.
-`fork/try-rounds.py` tests it through the real microphone (it speaks aloud).
+(`sidecar/stream_asr.py`).
+
+A speaker who talks right up to the release gets a release round: what was
+recorded up to the release is transcribed and refined while the tail records,
+and the release reuses it if the tail brought no more speech. Otherwise the
+whole clip runs as always, so the tail still catches a last word. A release
+after 100 ms of quiet keeps a 40 ms tail instead of 200 ms, but only when the
+40 ms are quiet too.
+
+On while the file `fork-rounds` exists in `~/Library/Application
+Support/hex/`; remove the file to turn it off. `fork/bench/live_release.py
+--rounds` compares off and on silently through BlackHole; `fork/try-rounds.py`
+does it through the real microphone (it speaks aloud).
 
 ## Updates
 

@@ -35,6 +35,9 @@ const SPACING: Duration = Duration::from_millis(500);
 struct Round {
     samples: usize,
     text: String,
+    /// Run at the release on everything recorded up to it, rather than at a
+    /// pause.
+    release: bool,
 }
 
 struct Inner {
@@ -132,7 +135,33 @@ pub(crate) fn tick(id: u64, samples: &[f32], speech_end: usize, quiet: bool) {
     inner.last_started = Some(Instant::now());
     inner.started_through = samples.len();
     drop(inner);
-    run(capture, samples.to_vec());
+    run(capture, samples.to_vec(), false);
+}
+
+/// The shortcut of recording `id` was released with `samples` recorded and
+/// the last speech ending at `speech_end`. No pause round starts any more.
+/// When no round has heard all the speech (the speaker talked up to the
+/// release), a release round transcribes and refines what was recorded up to
+/// the release while the tail records, as Phonon does at its release. The
+/// release reuses it only if the tail brought no more speech
+/// ([`Capture::reuse`]); otherwise the whole clip runs as always.
+pub(crate) fn release_round(id: u64, samples: &[f32], speech_end: usize) {
+    let capture = capture(id);
+    let mut inner = capture
+        .inner
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    inner.finishing = true;
+    inner.speech_end = speech_end;
+    let heard_everything = speech_end + QUIET_REUSE <= inner.started_through;
+    if heard_everything || speech_end == 0 || samples.len() < SHORTEST {
+        return;
+    }
+    inner.running = true;
+    inner.last_started = Some(Instant::now());
+    inner.started_through = samples.len();
+    drop(inner);
+    run(capture, samples.to_vec(), true);
 }
 
 /// The shortcut was released: no more rounds start for the current capture.
@@ -191,10 +220,17 @@ impl Capture {
             .lock()
             .unwrap_or_else(|poison| poison.into_inner());
         let round = inner.round.as_ref()?;
-        let covers =
-            round.samples <= clip_samples && inner.speech_end + QUIET_REUSE <= round.samples;
+        // A pause round needs the quiet after its speech; a release round
+        // needs no speech after the release, its tail included.
+        let covers = round.samples <= clip_samples
+            && if round.release {
+                inner.speech_end <= round.samples
+            } else {
+                inner.speech_end + QUIET_REUSE <= round.samples
+            };
         tracing::info!(
             covers,
+            release = round.release,
             round_ms = round.samples / 16,
             clip_ms = clip_samples / 16,
             speech_end_ms = inner.speech_end / 16,
@@ -205,9 +241,9 @@ impl Capture {
 }
 
 /// Transcribes `samples` on the speech engine, then, if the speaker is still
-/// quiet, runs the mode's processing on the transcript so its rewrite is
-/// ready. The engine skips the round when a release got there first.
-fn run(capture: Arc<Capture>, samples: Vec<f32>) {
+/// quiet (or the key is up: `release`), runs the mode's processing on the
+/// transcript so its rewrite is ready.
+fn run(capture: Arc<Capture>, samples: Vec<f32>, release: bool) {
     let spawned = std::thread::Builder::new()
         .name("dictation-round".into())
         .spawn(move || {
@@ -228,6 +264,7 @@ fn run(capture: Arc<Capture>, samples: Vec<f32>) {
                                 .round = Some(Round {
                                 samples: length,
                                 text: text.clone(),
+                                release,
                             });
                             Some(text)
                         })
@@ -242,7 +279,7 @@ fn run(capture: Arc<Capture>, samples: Vec<f32>) {
                     .unwrap_or_else(|poison| poison.into_inner());
                 inner.running = false;
                 inner.last_cost = started.elapsed();
-                inner.speech_end + QUIET_REUSE <= length
+                release || inner.speech_end + QUIET_REUSE <= length
             };
             let Some(transcript) = transcript else {
                 return;
@@ -281,9 +318,10 @@ fn run(capture: Arc<Capture>, samples: Vec<f32>) {
 /// finished, and the short tail such a release keeps.
 const QUIET_BEFORE_RELEASE_FRAMES: usize = 15;
 const QUIET_RELEASE_TAIL: Duration = Duration::from_millis(40);
-/// With rounds on, 160 ms of quiet is enough: the pause already started a
-/// round, and Phonon keeps no tail at all.
-const QUIET_BEFORE_RELEASE_FRAMES_ROUNDS: usize = 8;
+/// With rounds on, 100 ms of quiet is enough, as much as a round's reuse
+/// needs ([`QUIET_REUSE`]): the pause already started a round, and the short
+/// tail must itself be quiet too. Phonon keeps no tail at all.
+const QUIET_BEFORE_RELEASE_FRAMES_ROUNDS: usize = 5;
 /// A pause this long (120 ms) starts a round.
 const ROUND_PAUSE_FRAMES: usize = 6;
 
@@ -306,12 +344,15 @@ pub(super) fn quiet_release(
     through: crate::audio::CaptureInstant,
 ) -> Option<Duration> {
     let released = recording.frame_at(ended_at);
+    let tail_end = recording.frame_at(ended_at + QUIET_RELEASE_TAIL);
     let voice = &recording.voice;
+    // Quiet before the release and all through the short tail: a sound
+    // starting right after the key went up keeps the full tail.
     (on()
         && through >= ended_at + QUIET_RELEASE_TAIL
-        && voice.frames() >= released
+        && voice.frames() >= tail_end
         && released >= voice.first + quiet_before_release()
-        && (released - quiet_before_release()..released).all(|frame| !voice.is_speech(frame)))
+        && (released - quiet_before_release()..tail_end).all(|frame| !voice.is_speech(frame)))
     .then_some(QUIET_RELEASE_TAIL)
 }
 
@@ -344,6 +385,20 @@ impl super::DictationCapture {
                 recording.voice.last_speech_end(),
                 recording.voice.quiet_for(ROUND_PAUSE_FRAMES),
             );
+        }
+    }
+
+    /// The shortcut was released: no pause round starts any more, and a
+    /// speaker who talked up to the release gets a release round on what was
+    /// recorded so far, run while the tail records ([`release_round`]).
+    pub fn rounds_release(&self) {
+        match self.recording.as_ref().filter(|r| r.intentional) {
+            Some(recording) if on() => release_round(
+                recording.started_at.as_nanos(),
+                &recording.samples,
+                recording.voice.last_speech_end(),
+            ),
+            _ => released(),
         }
     }
 }
