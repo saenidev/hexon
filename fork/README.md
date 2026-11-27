@@ -143,6 +143,15 @@ The owner chose accuracy over release latency on 2026-11-27 (paraphrased from
 the choice "Keep accuracy" between keeping the tail, trying Hex's streaming
 recognizer, and dropping the tail).
 
+On the owner's edited dictations, split by what the edit was: where the owner
+corrected words (24), this fork and the fork before are level at 17.4%
+(Phonon 20.6%); where only style changed (32), this fork is ahead, 4.9%
+against 5.2%. Where the owner accepted Phonon's pasted text unchanged (25),
+the reference is the 1.0.1 model's own wording, and the fork before, which
+runs that model, is closer to it: 10.0% against 11.6%, from three clips. The
+owner accepted this as a tie on intent on 2026-11-27 (paraphrased from the
+choice "Accept, it's done" over tuning rules to those clips).
+
 ## Rounds
 
 `src/dictation/rounds.rs`: when the speaker pauses, a round transcribes the
