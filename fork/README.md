@@ -122,6 +122,27 @@ tail); the rest waited for the round of the pause just before the release.
 In today's benchmark runs Phonon's correction helper crashed twice (a
 UnicodeDecodeError in its sidecar) and took a minute to reload.
 
+What the tail buys (`--early 250`: the key goes up 250 ms before the audio
+ends, the last word still sounding; same 80 recordings):
+
+| | release to text (median) | word errors vs Whisper | last word lost |
+| --- | --- | --- | --- |
+| this fork, 200 ms tail (rounds off) | 611 ms | 7.7% | 11 / 80 |
+| Phonon 1.1, no tail | 73 ms | 10.1% | 14 / 80 |
+
+A shorter tail and earlier rounds were tried and dropped: earlier rounds kept
+the speech engine busy enough that releases waited for them (340 ms median),
+and the shorter tail lost one more last word than the 200 ms one.
+
+On the 91 dictations the owner made with Phonon 1.1 itself on 2026-11-27
+(`run_corpus.py --since "2026-11-27 17:40"`), against Whisper: this fork 10.7%
+word errors, the fork before 11.7%, Phonon's engine run again 13.1%, and what
+Phonon actually pasted at the time (with its live screen context) 13.7%.
+
+The owner chose accuracy over release latency on 2026-11-27 (paraphrased from
+the choice "Keep accuracy" between keeping the tail, trying Hex's streaming
+recognizer, and dropping the tail).
+
 ## Rounds
 
 `src/dictation/rounds.rs`: when the speaker pauses, a round transcribes the
