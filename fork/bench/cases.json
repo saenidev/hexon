@@ -1,0 +1,2025 @@
+{
+ "about": "Writes fork/bench/cases.json, the fork's held-out refiner benchmark.\n\nEach case: what the speech model heard (`raw`), what a voice should say for\nthe audio benchmark (`spoken`, default `raw`), the writing mode, optional\nvocabulary, screen text and text before the cursor, and every acceptable\nintended text. The intended texts were written before any system's output was\nseen. `vocabulary: \"owner\"` means the owner's saved Hex vocabulary.",
+ "cases": [
+  {
+   "id": "filler-01",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "Um, so I think we should, uh, rerun the tests tonight.",
+   "spoken": "Um, so I think we should, uh, rerun the tests tonight.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "So I think we should rerun the tests tonight.",
+    "I think we should rerun the tests tonight."
+   ]
+  },
+  {
+   "id": "filler-02",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "Uh, can you, um, send me the slides from yesterday?",
+   "spoken": "Uh, can you, um, send me the slides from yesterday?",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Can you send me the slides from yesterday?"
+   ]
+  },
+  {
+   "id": "filler-03",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "So, uh, the deploy, um, failed again on staging.",
+   "spoken": "So, uh, the deploy, um, failed again on staging.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "So the deploy failed again on staging.",
+    "The deploy failed again on staging."
+   ]
+  },
+  {
+   "id": "filler-04",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "Hmm, let me check the logs first.",
+   "spoken": "Hmm, let me check the logs first.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Let me check the logs first."
+   ]
+  },
+  {
+   "id": "filler-05",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "The, uh, the migration script needs a, um, a dry run flag.",
+   "spoken": "The, uh, the migration script needs a, um, a dry run flag.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The migration script needs a dry run flag.",
+    "The migration script needs a dry-run flag."
+   ]
+  },
+  {
+   "id": "filler-06",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "Uh, yeah, that sounds good to me.",
+   "spoken": "Uh, yeah, that sounds good to me.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Yeah, that sounds good to me."
+   ]
+  },
+  {
+   "id": "filler-07",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "Um, okay, so the meeting moved to Thursday.",
+   "spoken": "Um, okay, so the meeting moved to Thursday.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Okay, so the meeting moved to Thursday.",
+    "Okay, the meeting moved to Thursday.",
+    "So the meeting moved to Thursday."
+   ]
+  },
+  {
+   "id": "filler-08",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "We need to, uh, um, refactor the auth module before Friday.",
+   "spoken": "We need to, uh, um, refactor the auth module before Friday.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "We need to refactor the auth module before Friday."
+   ]
+  },
+  {
+   "id": "filler-09",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "Er, I'm not sure the cache is, uh, invalidated properly.",
+   "spoken": "Er, I'm not sure the cache is, uh, invalidated properly.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I'm not sure the cache is invalidated properly."
+   ]
+  },
+  {
+   "id": "filler-10",
+   "category": "filler",
+   "mode": "minimal",
+   "raw": "I was, um, thinking we could grab lunch at noon.",
+   "spoken": "I was, um, thinking we could grab lunch at noon.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I was thinking we could grab lunch at noon."
+   ]
+  },
+  {
+   "id": "correction-01",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Let's deploy it on Friday. No wait, actually, Monday is better.",
+   "spoken": "Let's deploy it on Friday. No wait, actually, Monday is better.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Let's deploy it on Monday.",
+    "Let's deploy it Monday.",
+    "Monday is better."
+   ]
+  },
+  {
+   "id": "correction-02",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Send it to John, sorry, I mean Sarah.",
+   "spoken": "Send it to John, sorry, I mean Sarah.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Send it to Sarah."
+   ]
+  },
+  {
+   "id": "correction-03",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "The meeting is at three, no, four o'clock.",
+   "spoken": "The meeting is at three, no, four o'clock.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The meeting is at four o'clock.",
+    "The meeting is at 4 o'clock.",
+    "The meeting is at 4:00."
+   ]
+  },
+  {
+   "id": "correction-04",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Use the staging server, actually no, use production.",
+   "spoken": "Use the staging server, actually no, use production.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Use production.",
+    "Use the production server."
+   ]
+  },
+  {
+   "id": "correction-05",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "We have twelve, scratch that, fifteen open tickets.",
+   "spoken": "We have twelve, scratch that, fifteen open tickets.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "We have fifteen open tickets.",
+    "We have 15 open tickets."
+   ]
+  },
+  {
+   "id": "correction-06",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Book a table for four, no, make that six people.",
+   "spoken": "Book a table for four, no, make that six people.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Book a table for six people.",
+    "Book a table for 6 people."
+   ]
+  },
+  {
+   "id": "correction-07",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Merge the branch into dev, I mean main.",
+   "spoken": "Merge the branch into dev, I mean main.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Merge the branch into main."
+   ]
+  },
+  {
+   "id": "correction-08",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "The bug is in the parser, wait, no, it's in the lexer.",
+   "spoken": "The bug is in the parser, wait, no, it's in the lexer.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The bug is in the lexer."
+   ]
+  },
+  {
+   "id": "correction-09",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Call me on Tuesday, sorry, Wednesday.",
+   "spoken": "Call me on Tuesday, sorry, Wednesday.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Call me on Wednesday."
+   ]
+  },
+  {
+   "id": "correction-10",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Set the timeout to thirty seconds, no, sixty seconds.",
+   "spoken": "Set the timeout to thirty seconds, no, sixty seconds.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Set the timeout to sixty seconds.",
+    "Set the timeout to 60 seconds."
+   ]
+  },
+  {
+   "id": "correction-11",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "I'll take the red one. Actually, never mind, the blue one.",
+   "spoken": "I'll take the red one. Actually, never mind, the blue one.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I'll take the blue one."
+   ]
+  },
+  {
+   "id": "correction-12",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Ask Mike, I mean Mark, to review the PR.",
+   "spoken": "Ask Mike, I mean Mark, to review the PR.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Ask Mark to review the PR."
+   ]
+  },
+  {
+   "id": "correction-13",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "Ship version two point one, no, two point two.",
+   "spoken": "Ship version two point one, no, two point two.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Ship version 2.2.",
+    "Ship version two point two."
+   ]
+  },
+  {
+   "id": "correction-14",
+   "category": "correction",
+   "mode": "minimal",
+   "raw": "We should fly into Boston, actually, let's fly into New York instead.",
+   "spoken": "We should fly into Boston, actually, let's fly into New York instead.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Let's fly into New York instead.",
+    "We should fly into New York instead.",
+    "We should fly into New York."
+   ]
+  },
+  {
+   "id": "preserve-01",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "The build finished and all the tests passed.",
+   "spoken": "The build finished and all the tests passed.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The build finished and all the tests passed."
+   ]
+  },
+  {
+   "id": "preserve-02",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Can you rebase onto main and force push?",
+   "spoken": "Can you rebase onto main and force push?",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Can you rebase onto main and force push?",
+    "Can you rebase onto main and force-push?"
+   ]
+  },
+  {
+   "id": "preserve-03",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "I think the real problem is that nobody owns the on-call rotation.",
+   "spoken": "I think the real problem is that nobody owns the on-call rotation.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I think the real problem is that nobody owns the on-call rotation."
+   ]
+  },
+  {
+   "id": "preserve-04",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Let's keep the old endpoint around until the mobile app updates.",
+   "spoken": "Let's keep the old endpoint around until the mobile app updates.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Let's keep the old endpoint around until the mobile app updates."
+   ]
+  },
+  {
+   "id": "preserve-05",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "My flight lands around dinner time, so don't wait for me.",
+   "spoken": "My flight lands around dinner time, so don't wait for me.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "My flight lands around dinner time, so don't wait for me."
+   ]
+  },
+  {
+   "id": "preserve-06",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "She said the numbers looked fine, but I'm not convinced.",
+   "spoken": "She said the numbers looked fine, but I'm not convinced.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "She said the numbers looked fine, but I'm not convinced."
+   ]
+  },
+  {
+   "id": "preserve-07",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Honestly, I'd rather we just delete the feature flag.",
+   "spoken": "Honestly, I'd rather we just delete the feature flag.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Honestly, I'd rather we just delete the feature flag."
+   ]
+  },
+  {
+   "id": "preserve-08",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Okay, the build is green now.",
+   "spoken": "Okay, the build is green now.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Okay, the build is green now."
+   ]
+  },
+  {
+   "id": "preserve-09",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "So the plan is to migrate the database this weekend.",
+   "spoken": "So the plan is to migrate the database this weekend.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "So the plan is to migrate the database this weekend."
+   ]
+  },
+  {
+   "id": "preserve-10",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Well, that didn't work.",
+   "spoken": "Well, that didn't work.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Well, that didn't work."
+   ]
+  },
+  {
+   "id": "preserve-11",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Please water the plants while I'm away.",
+   "spoken": "Please water the plants while I'm away.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Please water the plants while I'm away."
+   ]
+  },
+  {
+   "id": "preserve-12",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "The kids want pizza for dinner again.",
+   "spoken": "The kids want pizza for dinner again.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The kids want pizza for dinner again."
+   ]
+  },
+  {
+   "id": "preserve-13",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Remind me to call the dentist tomorrow morning.",
+   "spoken": "Remind me to call the dentist tomorrow morning.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Remind me to call the dentist tomorrow morning."
+   ]
+  },
+  {
+   "id": "preserve-14",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Profile this on the Blackwell GPU.",
+   "spoken": "Profile this on the Blackwell GPU.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Profile this on the Blackwell GPU."
+   ]
+  },
+  {
+   "id": "preserve-15",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "Don't change anything in this sentence at all.",
+   "spoken": "Don't change anything in this sentence at all.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Don't change anything in this sentence at all."
+   ]
+  },
+  {
+   "id": "preserve-16",
+   "category": "preserve",
+   "mode": "minimal",
+   "raw": "I really like the new design, it feels much calmer.",
+   "spoken": "I really like the new design, it feels much calmer.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I really like the new design, it feels much calmer.",
+    "I really like the new design. It feels much calmer."
+   ]
+  },
+  {
+   "id": "punctuation-01",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "did the deploy actually finish",
+   "spoken": "did the deploy actually finish",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Did the deploy actually finish?"
+   ]
+  },
+  {
+   "id": "punctuation-02",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "what time does the store close tonight",
+   "spoken": "what time does the store close tonight",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "What time does the store close tonight?"
+   ]
+  },
+  {
+   "id": "punctuation-03",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "the download finished then the checksum failed",
+   "spoken": "the download finished then the checksum failed",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The download finished, then the checksum failed.",
+    "The download finished. Then the checksum failed."
+   ]
+  },
+  {
+   "id": "punctuation-04",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "can you send me the link when you get a chance",
+   "spoken": "can you send me the link when you get a chance",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Can you send me the link when you get a chance?"
+   ]
+  },
+  {
+   "id": "punctuation-05",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "i'm running late i'll be there in ten minutes",
+   "spoken": "i'm running late i'll be there in ten minutes",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I'm running late. I'll be there in ten minutes.",
+    "I'm running late, I'll be there in ten minutes.",
+    "I'm running late. I'll be there in 10 minutes.",
+    "I'm running late, I'll be there in 10 minutes."
+   ]
+  },
+  {
+   "id": "punctuation-06",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "is this the right branch or should i switch",
+   "spoken": "is this the right branch or should i switch",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Is this the right branch or should I switch?",
+    "Is this the right branch, or should I switch?"
+   ]
+  },
+  {
+   "id": "punctuation-07",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "thanks for the help yesterday it really saved me",
+   "spoken": "thanks for the help yesterday it really saved me",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Thanks for the help yesterday, it really saved me.",
+    "Thanks for the help yesterday. It really saved me."
+   ]
+  },
+  {
+   "id": "punctuation-08",
+   "category": "punctuation",
+   "mode": "minimal",
+   "raw": "where did you put the car keys",
+   "spoken": "where did you put the car keys",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Where did you put the car keys?"
+   ]
+  },
+  {
+   "id": "layout-01",
+   "category": "layout",
+   "mode": "minimal",
+   "raw": "Buy milk, new line, buy eggs, new line, buy bread.",
+   "spoken": "Buy milk, new line, buy eggs, new line, buy bread.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Buy milk\nBuy eggs\nBuy bread",
+    "Buy milk.\nBuy eggs.\nBuy bread.",
+    "Buy milk\nbuy eggs\nbuy bread"
+   ]
+  },
+  {
+   "id": "layout-02",
+   "category": "layout",
+   "mode": "minimal",
+   "raw": "First paragraph is done. New paragraph. Now let's talk about the budget.",
+   "spoken": "First paragraph is done. New paragraph. Now let's talk about the budget.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "First paragraph is done.\n\nNow let's talk about the budget."
+   ]
+  },
+  {
+   "id": "layout-03",
+   "category": "layout",
+   "mode": "minimal",
+   "raw": "Bullet point apples, bullet point oranges, bullet point bananas.",
+   "spoken": "Bullet point apples, bullet point oranges, bullet point bananas.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "- Apples\n- Oranges\n- Bananas",
+    "• Apples\n• Oranges\n• Bananas",
+    "- apples\n- oranges\n- bananas"
+   ]
+  },
+  {
+   "id": "layout-04",
+   "category": "layout",
+   "mode": "minimal",
+   "raw": "Agenda, new line, intros, new line, roadmap, new line, questions.",
+   "spoken": "Agenda, new line, intros, new line, roadmap, new line, questions.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Agenda\nIntros\nRoadmap\nQuestions",
+    "Agenda:\nIntros\nRoadmap\nQuestions"
+   ]
+  },
+  {
+   "id": "layout-05",
+   "category": "layout",
+   "mode": "minimal",
+   "raw": "Note to self, new line, call the bank, new line, renew passport.",
+   "spoken": "Note to self, new line, call the bank, new line, renew passport.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Note to self\nCall the bank\nRenew passport",
+    "Note to self:\nCall the bank\nRenew passport"
+   ]
+  },
+  {
+   "id": "layout-06",
+   "category": "layout",
+   "mode": "minimal",
+   "raw": "That's the summary. New paragraph. Next steps are to hire two engineers.",
+   "spoken": "That's the summary. New paragraph. Next steps are to hire two engineers.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "That's the summary.\n\nNext steps are to hire two engineers.",
+    "That's the summary.\n\nNext steps are to hire 2 engineers."
+   ]
+  },
+  {
+   "id": "layout-07",
+   "category": "layout",
+   "mode": "minimal",
+   "raw": "Bullet point fix the login bug, bullet point update the docs.",
+   "spoken": "Bullet point fix the login bug, bullet point update the docs.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "- Fix the login bug\n- Update the docs",
+    "• Fix the login bug\n• Update the docs"
+   ]
+  },
+  {
+   "id": "literal-01",
+   "category": "literal",
+   "mode": "minimal",
+   "raw": "We need a new line of credit for the business.",
+   "spoken": "We need a new line of credit for the business.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "We need a new line of credit for the business."
+   ]
+  },
+  {
+   "id": "literal-02",
+   "category": "literal",
+   "mode": "minimal",
+   "raw": "The bullet point on slide three is wrong.",
+   "spoken": "The bullet point on slide three is wrong.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The bullet point on slide three is wrong.",
+    "The bullet point on slide 3 is wrong."
+   ]
+  },
+  {
+   "id": "literal-03",
+   "category": "literal",
+   "mode": "minimal",
+   "raw": "Add a new paragraph about pricing to the doc.",
+   "spoken": "Add a new paragraph about pricing to the doc.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Add a new paragraph about pricing to the doc."
+   ]
+  },
+  {
+   "id": "literal-04",
+   "category": "literal",
+   "mode": "minimal",
+   "raw": "The new line manager starts on Monday.",
+   "spoken": "The new line manager starts on Monday.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The new line manager starts on Monday."
+   ]
+  },
+  {
+   "id": "literal-05",
+   "category": "literal",
+   "mode": "minimal",
+   "raw": "Draw a straight line between the two points.",
+   "spoken": "Draw a straight line between the two points.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Draw a straight line between the two points."
+   ]
+  },
+  {
+   "id": "literal-06",
+   "category": "literal",
+   "mode": "minimal",
+   "raw": "Each bullet point should be one short sentence.",
+   "spoken": "Each bullet point should be one short sentence.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Each bullet point should be one short sentence."
+   ]
+  },
+  {
+   "id": "numbers-01",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "The meeting is on March twenty first at two thirty PM.",
+   "spoken": "The meeting is on March twenty first at two thirty PM.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The meeting is on March 21st at 2:30 PM.",
+    "The meeting is on March 21 at 2:30 PM.",
+    "The meeting is on March 21st at 2:30 p.m.",
+    "The meeting is on March 21 at 2:30 p.m.",
+    "The meeting is on March 21st at 2:30 pm.",
+    "The meeting is on March 21 at 2:30 pm."
+   ]
+  },
+  {
+   "id": "numbers-02",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "It costs forty five dollars.",
+   "spoken": "It costs forty five dollars.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "It costs $45."
+   ]
+  },
+  {
+   "id": "numbers-03",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "We grew revenue by twelve percent last quarter.",
+   "spoken": "We grew revenue by twelve percent last quarter.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "We grew revenue by 12% last quarter.",
+    "We grew revenue by 12 percent last quarter."
+   ]
+  },
+  {
+   "id": "numbers-04",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Upgrade to version three point five point two.",
+   "spoken": "Upgrade to version three point five point two.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Upgrade to version 3.5.2."
+   ]
+  },
+  {
+   "id": "numbers-05",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "The file is about two hundred and fifty megabytes.",
+   "spoken": "The file is about two hundred and fifty megabytes.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The file is about 250 megabytes.",
+    "The file is about 250 MB."
+   ]
+  },
+  {
+   "id": "numbers-06",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "The flight leaves at seven fifteen tomorrow morning.",
+   "spoken": "The flight leaves at seven fifteen tomorrow morning.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The flight leaves at 7:15 tomorrow morning."
+   ]
+  },
+  {
+   "id": "numbers-07",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Set the budget to one point five million dollars.",
+   "spoken": "Set the budget to one point five million dollars.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Set the budget to $1.5 million."
+   ]
+  },
+  {
+   "id": "numbers-08",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "My birthday is on June sixth, nineteen ninety eight.",
+   "spoken": "My birthday is on June sixth, nineteen ninety eight.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "My birthday is on June 6th, 1998.",
+    "My birthday is on June 6, 1998."
+   ]
+  },
+  {
+   "id": "numbers-09",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "We have about twenty thousand users now.",
+   "spoken": "We have about twenty thousand users now.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "We have about 20,000 users now.",
+    "We have about 20000 users now."
+   ]
+  },
+  {
+   "id": "numbers-10",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Run it with a batch size of sixty four.",
+   "spoken": "Run it with a batch size of sixty four.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Run it with a batch size of 64."
+   ]
+  },
+  {
+   "id": "numbers-11",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "It came to ninety three dollars and seventy six cents.",
+   "spoken": "It came to ninety three dollars and seventy six cents.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "It came to $93.76."
+   ]
+  },
+  {
+   "id": "numbers-12",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Room four oh two is on the fourth floor.",
+   "spoken": "Room four oh two is on the fourth floor.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Room 402 is on the fourth floor.",
+    "Room 402 is on the 4th floor."
+   ]
+  },
+  {
+   "id": "numbers-13",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Port eight zero eight zero is already in use.",
+   "spoken": "Port eight zero eight zero is already in use.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Port 8080 is already in use."
+   ]
+  },
+  {
+   "id": "numbers-14",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Twenty twenty six was a busy year.",
+   "spoken": "Twenty twenty six was a busy year.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "2026 was a busy year."
+   ]
+  },
+  {
+   "id": "numbers-15",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Order twenty five hundred units.",
+   "spoken": "Order twenty five hundred units.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Order 2,500 units.",
+    "Order 2500 units."
+   ]
+  },
+  {
+   "id": "numbers-16",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "The rent is two thousand four hundred dollars a month.",
+   "spoken": "The rent is two thousand four hundred dollars a month.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The rent is $2,400 a month."
+   ]
+  },
+  {
+   "id": "numbers-17",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "I need three apples and two bananas.",
+   "spoken": "I need three apples and two bananas.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I need three apples and two bananas.",
+    "I need 3 apples and 2 bananas."
+   ]
+  },
+  {
+   "id": "numbers-18",
+   "category": "numbers",
+   "mode": "minimal",
+   "raw": "Wait about thirty seconds before retrying.",
+   "spoken": "Wait about thirty seconds before retrying.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Wait about 30 seconds before retrying.",
+    "Wait about thirty seconds before retrying."
+   ]
+  },
+  {
+   "id": "phone-01",
+   "category": "phone",
+   "mode": "minimal",
+   "raw": "Call me at five five five, one two three, four five six seven.",
+   "spoken": "Call me at five five five, one two three, four five six seven.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Call me at 555-123-4567."
+   ]
+  },
+  {
+   "id": "phone-02",
+   "category": "phone",
+   "mode": "minimal",
+   "raw": "My number is four one five, eight six seven, five three oh nine.",
+   "spoken": "My number is four one five, eight six seven, five three oh nine.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "My number is 415-867-5309."
+   ]
+  },
+  {
+   "id": "phone-03",
+   "category": "phone",
+   "mode": "minimal",
+   "raw": "The office line is two oh six, five five five, oh one nine nine.",
+   "spoken": "The office line is two oh six, five five five, oh one nine nine.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The office line is 206-555-0199."
+   ]
+  },
+  {
+   "id": "phone-04",
+   "category": "phone",
+   "mode": "minimal",
+   "raw": "Text me on six four six five five five one two one two.",
+   "spoken": "Text me on six four six five five five one two one two.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Text me on 646-555-1212."
+   ]
+  },
+  {
+   "id": "phone-05",
+   "category": "phone",
+   "mode": "minimal",
+   "raw": "Dial five five five, oh one two three for the front desk.",
+   "spoken": "Dial five five five, oh one two three for the front desk.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Dial 555-0123 for the front desk."
+   ]
+  },
+  {
+   "id": "phone-06",
+   "category": "phone",
+   "mode": "minimal",
+   "raw": "His cell is three one two, five five five, seven seven eight nine.",
+   "spoken": "His cell is three one two, five five five, seven seven eight nine.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "His cell is 312-555-7789."
+   ]
+  },
+  {
+   "id": "phone-07",
+   "category": "phone",
+   "mode": "minimal",
+   "raw": "The fax number is seven one eight, five five five, two two four four.",
+   "spoken": "The fax number is seven one eight, five five five, two two four four.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The fax number is 718-555-2244."
+   ]
+  },
+  {
+   "id": "vocab-01",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "I might just use clawed code for this instead of codex.",
+   "spoken": "I might just use clawed code for this instead of codex.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I might just use Claude Code for this instead of Codex."
+   ]
+  },
+  {
+   "id": "vocab-02",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Can you check why the tail scale IP isn't working on the VPS?",
+   "spoken": "Can you check why the tail scale IP isn't working on the VPS?",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Can you check why the Tailscale IP isn't working on the VPS?"
+   ]
+  },
+  {
+   "id": "vocab-03",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Restart dock ploy after the deploy.",
+   "spoken": "Restart dock ploy after the deploy.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Restart Dokploy after the deploy."
+   ]
+  },
+  {
+   "id": "vocab-04",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "I am not sure if the phone on model is working as well as fluid voice.",
+   "spoken": "I am not sure if the phone on model is working as well as fluid voice.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "I am not sure if the Phonon model is working as well as FluidVoice."
+   ]
+  },
+  {
+   "id": "vocab-05",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Open the project in tee three code and run the tests.",
+   "spoken": "Open the project in tee three code and run the tests.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Open the project in T3 Code and run the tests."
+   ]
+  },
+  {
+   "id": "vocab-06",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "The super base migration failed again.",
+   "spoken": "The super base migration failed again.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The Supabase migration failed again."
+   ]
+  },
+  {
+   "id": "vocab-07",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Ask open code to summarize the diff.",
+   "spoken": "Ask open code to summarize the diff.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Ask OpenCode to summarize the diff."
+   ]
+  },
+  {
+   "id": "vocab-08",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Whisper flow was slower than hex on my machine.",
+   "spoken": "Whisper flow was slower than hex on my machine.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Wispr Flow was slower than Hex on my machine."
+   ]
+  },
+  {
+   "id": "vocab-09",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Save that decision to opt mem.",
+   "spoken": "Save that decision to opt mem.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Save that decision to OptMem."
+   ]
+  },
+  {
+   "id": "vocab-10",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Spawn a sub agent to handle the research.",
+   "spoken": "Spawn a sub agent to handle the research.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Spawn a subagent to handle the research."
+   ]
+  },
+  {
+   "id": "vocab-11",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Run it through the parakeet model first.",
+   "spoken": "Run it through the parakeet model first.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Run it through the Parakeet model first."
+   ]
+  },
+  {
+   "id": "vocab-12",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Check what grok bot said about Sandisk earnings.",
+   "spoken": "Check what grok bot said about Sandisk earnings.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Check what Grok Bot said about Sandisk earnings."
+   ]
+  },
+  {
+   "id": "vocab-13",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "SK hynix and Sandisk both rallied today.",
+   "spoken": "SK hynix and Sandisk both rallied today.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "SK Hynix and Sandisk both rallied today."
+   ]
+  },
+  {
+   "id": "vocab-14",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Open a new tab in herder for the dev server.",
+   "spoken": "Open a new tab in herder for the dev server.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Open a new tab in herdr for the dev server."
+   ]
+  },
+  {
+   "id": "vocab-15",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "The cyber quant dashboard is down.",
+   "spoken": "The cyber quant dashboard is down.",
+   "vocabulary": "owner",
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The Cyberquant dashboard is down."
+   ]
+  },
+  {
+   "id": "vocab-16",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Run cube control get pods in the staging cluster.",
+   "spoken": "Run cube control get pods in the staging cluster.",
+   "vocabulary": [
+    "Kubernetes",
+    "kubectl"
+   ],
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Run kubectl get pods in the staging cluster."
+   ]
+  },
+  {
+   "id": "vocab-17",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "We store embeddings in post gress with PG vector.",
+   "spoken": "We store embeddings in post gress with PG vector.",
+   "vocabulary": [
+    "PostgreSQL",
+    "pgvector"
+   ],
+   "screen": null,
+   "before": null,
+   "intended": [
+    "We store embeddings in PostgreSQL with pgvector.",
+    "We store embeddings in Postgres with pgvector."
+   ]
+  },
+  {
+   "id": "vocab-18",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Please loop in shiv on from legal.",
+   "spoken": "Please loop in shiv on from legal.",
+   "vocabulary": [
+    "Siobhan"
+   ],
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Please loop in Siobhan from legal."
+   ]
+  },
+  {
+   "id": "vocab-19",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "The graph fauna alerts come from Prometheus.",
+   "spoken": "The graph fauna alerts come from Prometheus.",
+   "vocabulary": [
+    "Grafana",
+    "Prometheus"
+   ],
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The Grafana alerts come from Prometheus."
+   ]
+  },
+  {
+   "id": "vocab-20",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Validate the input with zod before the tea RPC call.",
+   "spoken": "Validate the input with zod before the tea RPC call.",
+   "vocabulary": [
+    "Zod",
+    "tRPC"
+   ],
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Validate the input with Zod before the tRPC call."
+   ]
+  },
+  {
+   "id": "vocab-21",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "The and tropic API was rate limited.",
+   "spoken": "The and tropic API was rate limited.",
+   "vocabulary": [
+    "Anthropic"
+   ],
+   "screen": null,
+   "before": null,
+   "intended": [
+    "The Anthropic API was rate limited.",
+    "The Anthropic API was rate-limited."
+   ]
+  },
+  {
+   "id": "vocab-22",
+   "category": "vocab",
+   "mode": "minimal",
+   "raw": "Switch the tests from jest to veet test.",
+   "spoken": "Switch the tests from jest to veet test.",
+   "vocabulary": [
+    "Vite",
+    "Vitest",
+    "Jest"
+   ],
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Switch the tests from Jest to Vitest."
+   ]
+  },
+  {
+   "id": "screen-01",
+   "category": "screen",
+   "mode": "casual",
+   "raw": "Priya, can you review the web socket manager fix?",
+   "spoken": "Priya, can you review the web socket manager fix?",
+   "vocabulary": null,
+   "screen": "Pull request #482: Fix race in WebSocketManager reconnect\nReviewers: Priya Raghunathan\nFiles changed: src/net/WebSocketManager.ts",
+   "before": null,
+   "intended": [
+    "Priya, can you review the WebSocketManager fix?"
+   ]
+  },
+  {
+   "id": "screen-02",
+   "category": "screen",
+   "mode": "prompt",
+   "raw": "The ledger worker pod in payments prod keeps restarting.",
+   "spoken": "The ledger worker pod in payments prod keeps restarting.",
+   "vocabulary": null,
+   "screen": "Kubernetes Dashboard  namespace: payments-prod\nPods: ledger-api-7f9c  ledger-worker-2b1d\nStatus: CrashLoopBackOff",
+   "before": null,
+   "intended": [
+    "The ledger-worker pod in payments-prod keeps restarting."
+   ]
+  },
+  {
+   "id": "screen-03",
+   "category": "screen",
+   "mode": "formal",
+   "raw": "Thanks shiv on, Lisbon works for me.",
+   "spoken": "Thanks shiv on, Lisbon works for me.",
+   "vocabulary": null,
+   "screen": "Inbox\nFrom: Siobhan O'Connell\nSubject: Q3 offsite in Lisbon\nHi all, does the week of the 14th work?",
+   "before": null,
+   "intended": [
+    "Thanks Siobhan, Lisbon works for me.",
+    "Thanks, Siobhan, Lisbon works for me.",
+    "Thanks, Siobhan. Lisbon works for me."
+   ]
+  },
+  {
+   "id": "screen-04",
+   "category": "screen",
+   "mode": "prompt",
+   "raw": "Bump tokyo to the latest version and keep sir day json.",
+   "spoken": "Bump tokyo to the latest version and keep sir day json.",
+   "vocabulary": null,
+   "screen": "Cargo.toml\n[dependencies]\ntokio = \"1\"\nserde_json = \"1\"\nanyhow = \"1\"",
+   "before": null,
+   "intended": [
+    "Bump tokio to the latest version and keep serde_json."
+   ]
+  },
+  {
+   "id": "screen-05",
+   "category": "screen",
+   "mode": "casual",
+   "raw": "Marcus Leibowitz, I'll look at the terraform plan after lunch.",
+   "spoken": "Marcus Leibowitz, I'll look at the terraform plan after lunch.",
+   "vocabulary": null,
+   "screen": "Slack  #infra\nMarcus Liebowitz: the Terraform plan for vpc-eu-west is ready\nreply in thread",
+   "before": null,
+   "intended": [
+    "Marcus Liebowitz, I'll look at the Terraform plan after lunch."
+   ]
+  },
+  {
+   "id": "screen-06",
+   "category": "screen",
+   "mode": "minimal",
+   "raw": "Schedule a call with eva brennan next week.",
+   "spoken": "Schedule a call with eva brennan next week.",
+   "vocabulary": null,
+   "screen": "Notion  Hiring plan\nCandidates: Aoife Brennan, Tomasz Wisniewski\nStage: onsite",
+   "before": null,
+   "intended": [
+    "Schedule a call with Aoife Brennan next week."
+   ]
+  },
+  {
+   "id": "screen-07",
+   "category": "screen",
+   "mode": "prompt",
+   "raw": "Why does session payload not have a user ID property?",
+   "spoken": "Why does session payload not have a user ID property?",
+   "vocabulary": null,
+   "screen": "Terminal  zsh\n$ npm run build\nerror TS2339: Property 'userId' does not exist on type 'SessionPayload'.",
+   "before": null,
+   "intended": [
+    "Why does SessionPayload not have a userId property?"
+   ]
+  },
+  {
+   "id": "screen-08",
+   "category": "screen",
+   "mode": "minimal",
+   "raw": "Mention that NRR is a hundred and eighteen percent.",
+   "spoken": "Mention that NRR is a hundred and eighteen percent.",
+   "vocabulary": null,
+   "screen": "Google Docs  Q4 board memo\nARR grew to $4.2M; NRR 118%; burn down 20%",
+   "before": null,
+   "intended": [
+    "Mention that NRR is 118%."
+   ]
+  },
+  {
+   "id": "screen-09",
+   "category": "screen",
+   "mode": "casual",
+   "raw": "I'm picking up hex twenty eight fifty one today.",
+   "spoken": "I'm picking up hex twenty eight fifty one today.",
+   "vocabulary": null,
+   "screen": "Linear  HEX-2851 Caret text drops emoji at the UTF-16 boundary\nAssignee: unassigned",
+   "before": null,
+   "intended": [
+    "I'm picking up HEX-2851 today."
+   ]
+  },
+  {
+   "id": "screen-10",
+   "category": "screen",
+   "mode": "casual",
+   "raw": "Tell knogozi I'll be five minutes late to the design review.",
+   "spoken": "Tell knogozi I'll be five minutes late to the design review.",
+   "vocabulary": null,
+   "screen": "Calendar  Thu 3:00 PM Design review with Ngozi Okonkwo\nRoom: Atlas",
+   "before": null,
+   "intended": [
+    "Tell Ngozi I'll be five minutes late to the design review.",
+    "Tell Ngozi I'll be 5 minutes late to the design review."
+   ]
+  },
+  {
+   "id": "screen-11",
+   "category": "screen",
+   "mode": "prompt",
+   "raw": "Rename screen candidates to window terms.",
+   "spoken": "Rename screen candidates to window terms.",
+   "vocabulary": null,
+   "screen": "VS Code  src/dictation/refiner.rs\nfn screen_candidates() -> Vec<String> {\n    let started = Instant::now();",
+   "before": null,
+   "intended": [
+    "Rename screen_candidates to window_terms.",
+    "Rename screen_candidates to window terms."
+   ]
+  },
+  {
+   "id": "screen-12",
+   "category": "screen",
+   "mode": "minimal",
+   "raw": "Remind me to buy groceries after work.",
+   "spoken": "Remind me to buy groceries after work.",
+   "vocabulary": null,
+   "screen": "YouTube  lofi beats to study to\n12,481 watching now",
+   "before": null,
+   "intended": [
+    "Remind me to buy groceries after work."
+   ]
+  },
+  {
+   "id": "screen-13",
+   "category": "screen",
+   "mode": "casual",
+   "raw": "Can you book a dinner for Friday?",
+   "spoken": "Can you book a dinner for Friday?",
+   "vocabulary": null,
+   "screen": "Spotify  Now playing: Bon Iver - Holocene\nUp next: Sufjan Stevens",
+   "before": null,
+   "intended": [
+    "Can you book a dinner for Friday?"
+   ]
+  },
+  {
+   "id": "before-01",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "Marketing by Friday.",
+   "spoken": "Marketing by Friday.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "I'll send the report to ",
+   "intended": [
+    "marketing by Friday."
+   ]
+  },
+  {
+   "id": "before-02",
+   "category": "before",
+   "mode": "formal",
+   "raw": "I will review it today.",
+   "spoken": "I will review it today.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "Thanks for the update,",
+   "intended": [
+    "I will review it today."
+   ]
+  },
+  {
+   "id": "before-03",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "Next we deploy to staging.",
+   "spoken": "Next we deploy to staging.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "The tests passed. ",
+   "intended": [
+    "Next we deploy to staging."
+   ]
+  },
+  {
+   "id": "before-04",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "The budget before the offsite.",
+   "spoken": "The budget before the offsite.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "We should probably talk about ",
+   "intended": [
+    "the budget before the offsite."
+   ]
+  },
+  {
+   "id": "before-05",
+   "category": "before",
+   "mode": "casual",
+   "raw": "The cache is warm.",
+   "spoken": "The cache is warm.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "Can you check whether ",
+   "intended": [
+    "the cache is warm.",
+    "the cache is warm?"
+   ]
+  },
+  {
+   "id": "before-06",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "Milk and eggs.",
+   "spoken": "Milk and eggs.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "Groceries:\n",
+   "intended": [
+    "Milk and eggs."
+   ]
+  },
+  {
+   "id": "before-07",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "GitHub and Linear.",
+   "spoken": "GitHub and Linear.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "My favourite tools are ",
+   "intended": [
+    "GitHub and Linear."
+   ]
+  },
+  {
+   "id": "before-08",
+   "category": "before",
+   "mode": "casual",
+   "raw": "I'll merge it.",
+   "spoken": "I'll merge it.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "and then ",
+   "intended": [
+    "I'll merge it."
+   ]
+  },
+  {
+   "id": "before-09",
+   "category": "before",
+   "mode": "formal",
+   "raw": "Thank you for the quick reply.",
+   "spoken": "Thank you for the quick reply.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "Dear Ms. Patel,\n\n",
+   "intended": [
+    "Thank you for the quick reply."
+   ]
+  },
+  {
+   "id": "before-10",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "The second one passed.",
+   "spoken": "The second one passed.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "the first run failed; ",
+   "intended": [
+    "the second one passed."
+   ]
+  },
+  {
+   "id": "before-11",
+   "category": "before",
+   "mode": "casual",
+   "raw": "You need anything else.",
+   "spoken": "You need anything else.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "Let me know if ",
+   "intended": [
+    "you need anything else."
+   ]
+  },
+  {
+   "id": "before-12",
+   "category": "before",
+   "mode": "casual",
+   "raw": "Are we still on for lunch?",
+   "spoken": "Are we still on for lunch?",
+   "vocabulary": null,
+   "screen": null,
+   "before": "Quick question: ",
+   "intended": [
+    "Are we still on for lunch?",
+    "are we still on for lunch?"
+   ]
+  },
+  {
+   "id": "before-13",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "Uh, the user is logged out.",
+   "spoken": "Uh, the user is logged out.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "The bug only happens when ",
+   "intended": [
+    "the user is logged out."
+   ]
+  },
+  {
+   "id": "before-14",
+   "category": "before",
+   "mode": "minimal",
+   "raw": "API keys should rotate monthly.",
+   "spoken": "API keys should rotate monthly.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "I think ",
+   "intended": [
+    "API keys should rotate monthly."
+   ]
+  },
+  {
+   "id": "before-15",
+   "category": "before",
+   "mode": "casual",
+   "raw": "Tomorrow works better for me.",
+   "spoken": "Tomorrow works better for me.",
+   "vocabulary": null,
+   "screen": null,
+   "before": "Honestly, ",
+   "intended": [
+    "tomorrow works better for me."
+   ]
+  },
+  {
+   "id": "email-01",
+   "category": "email",
+   "mode": "formal",
+   "raw": "Hi Dana, thanks for the quick turnaround on the contract. Best, Sam.",
+   "spoken": "Hi Dana, thanks for the quick turnaround on the contract. Best, Sam.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Hi Dana,\nThanks for the quick turnaround on the contract.\nBest,\nSam",
+    "Hi Dana,\n\nThanks for the quick turnaround on the contract.\n\nBest,\nSam"
+   ]
+  },
+  {
+   "id": "email-02",
+   "category": "email",
+   "mode": "formal",
+   "raw": "Hello Mr. Chen, I wanted to follow up on the invoice from last month. Kind regards, Priya.",
+   "spoken": "Hello Mr. Chen, I wanted to follow up on the invoice from last month. Kind regards, Priya.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Hello Mr. Chen,\nI wanted to follow up on the invoice from last month.\nKind regards,\nPriya",
+    "Hello Mr. Chen,\n\nI wanted to follow up on the invoice from last month.\n\nKind regards,\nPriya"
+   ]
+  },
+  {
+   "id": "email-03",
+   "category": "email",
+   "mode": "formal",
+   "raw": "Hi team, the offsite is confirmed for October twelfth. Thanks, Jordan.",
+   "spoken": "Hi team, the offsite is confirmed for October twelfth. Thanks, Jordan.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Hi team,\nThe offsite is confirmed for October 12th.\nThanks,\nJordan",
+    "Hi team,\nThe offsite is confirmed for October 12.\nThanks,\nJordan",
+    "Hi team,\n\nThe offsite is confirmed for October 12th.\n\nThanks,\nJordan",
+    "Hi team,\n\nThe offsite is confirmed for October 12.\n\nThanks,\nJordan"
+   ]
+  },
+  {
+   "id": "email-04",
+   "category": "email",
+   "mode": "formal",
+   "raw": "Dear Professor Alvarez, could we move our meeting to Thursday? Best regards, Kim.",
+   "spoken": "Dear Professor Alvarez, could we move our meeting to Thursday? Best regards, Kim.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Dear Professor Alvarez,\nCould we move our meeting to Thursday?\nBest regards,\nKim",
+    "Dear Professor Alvarez,\n\nCould we move our meeting to Thursday?\n\nBest regards,\nKim"
+   ]
+  },
+  {
+   "id": "email-05",
+   "category": "email",
+   "mode": "formal",
+   "raw": "Good morning everyone, please submit your timesheets by Friday. Thank you, Lena.",
+   "spoken": "Good morning everyone, please submit your timesheets by Friday. Thank you, Lena.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Good morning everyone,\nPlease submit your timesheets by Friday.\nThank you,\nLena",
+    "Good morning everyone,\n\nPlease submit your timesheets by Friday.\n\nThank you,\nLena"
+   ]
+  },
+  {
+   "id": "steps-01",
+   "category": "steps",
+   "mode": "prompt",
+   "raw": "Please do the following. One, pull the latest main. Two, run the migrations. Three, restart the API.",
+   "spoken": "Please do the following. One, pull the latest main. Two, run the migrations. Three, restart the API.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Please do the following:\n1. Pull the latest main.\n2. Run the migrations.\n3. Restart the API.",
+    "Please do the following.\n1. Pull the latest main.\n2. Run the migrations.\n3. Restart the API."
+   ]
+  },
+  {
+   "id": "steps-02",
+   "category": "steps",
+   "mode": "prompt",
+   "raw": "Steps to reproduce. First, open settings. Second, toggle dark mode. Third, reload the page.",
+   "spoken": "Steps to reproduce. First, open settings. Second, toggle dark mode. Third, reload the page.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Steps to reproduce:\n1. Open settings.\n2. Toggle dark mode.\n3. Reload the page."
+   ]
+  },
+  {
+   "id": "steps-03",
+   "category": "steps",
+   "mode": "prompt",
+   "raw": "Refactor this function. Step one, extract the parsing. Step two, add error handling. Step three, write tests.",
+   "spoken": "Refactor this function. Step one, extract the parsing. Step two, add error handling. Step three, write tests.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Refactor this function:\n1. Extract the parsing.\n2. Add error handling.\n3. Write tests.",
+    "Refactor this function.\n1. Extract the parsing.\n2. Add error handling.\n3. Write tests."
+   ]
+  },
+  {
+   "id": "steps-04",
+   "category": "steps",
+   "mode": "prompt",
+   "raw": "Can you, um, fix the login bug and then, uh, update the changelog?",
+   "spoken": "Can you, um, fix the login bug and then, uh, update the changelog?",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Can you fix the login bug and then update the changelog?"
+   ]
+  },
+  {
+   "id": "steps-05",
+   "category": "steps",
+   "mode": "prompt",
+   "raw": "Write a Python script that reads a CSV and prints the average of the price column.",
+   "spoken": "Write a Python script that reads a CSV and prints the average of the price column.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Write a Python script that reads a CSV and prints the average of the price column."
+   ]
+  },
+  {
+   "id": "long-01",
+   "category": "long",
+   "mode": "minimal",
+   "raw": "Okay so here's where we are with the launch. Um, the landing page is basically done, uh, Maria finished the copy yesterday and the designs are approved. The thing that's still open is the pricing table, because we haven't decided whether the team plan starts at five seats or three seats. I lean towards three, no, actually five, because three makes the per seat price look weird. On the engineering side, the billing integration passed QA on Tuesday, but there's still a bug where the invoice email goes out twice if someone upgrades and then downgrades in the same session. Um, Dev says he can fix that by Thursday. So my proposal is we keep the launch date on the twentieth, we freeze the copy tomorrow, and we do one last end to end test on Friday morning. Let me know if anyone disagrees.",
+   "spoken": "Okay so here's where we are with the launch. Um, the landing page is basically done, uh, Maria finished the copy yesterday and the designs are approved. The thing that's still open is the pricing table, because we haven't decided whether the team plan starts at five seats or three seats. I lean towards three, no, actually five, because three makes the per seat price look weird. On the engineering side, the billing integration passed QA on Tuesday, but there's still a bug where the invoice email goes out twice if someone upgrades and then downgrades in the same session. Um, Dev says he can fix that by Thursday. So my proposal is we keep the launch date on the twentieth, we freeze the copy tomorrow, and we do one last end to end test on Friday morning. Let me know if anyone disagrees.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Okay, so here's where we are with the launch. The landing page is basically done. Maria finished the copy yesterday and the designs are approved. The thing that's still open is the pricing table, because we haven't decided whether the team plan starts at five seats or three seats. I lean towards five, because three makes the per-seat price look weird. On the engineering side, the billing integration passed QA on Tuesday, but there's still a bug where the invoice email goes out twice if someone upgrades and then downgrades in the same session. Dev says he can fix that by Thursday. So my proposal is we keep the launch date on the 20th, we freeze the copy tomorrow, and we do one last end-to-end test on Friday morning. Let me know if anyone disagrees."
+   ]
+  },
+  {
+   "id": "long-02",
+   "category": "long",
+   "mode": "minimal",
+   "raw": "So I've been thinking about the onboarding flow and I think we're asking for too much up front. Right now a new user has to pick a model, grant microphone access, grant accessibility access, and set a shortcut before they can say a single word. Uh, that's four decisions before any value. What I'd like to try instead is, um, start with the microphone only, let them dictate one sentence into a test field, show them the result, and only then ask for accessibility so we can paste into other apps. The model choice can default to the recommended one and live in settings. I'd also drop the shortcut step entirely and just teach the default shortcut with a small hint the first time. If we measure completion rate before and after, I'd expect a pretty big jump.",
+   "spoken": "So I've been thinking about the onboarding flow and I think we're asking for too much up front. Right now a new user has to pick a model, grant microphone access, grant accessibility access, and set a shortcut before they can say a single word. Uh, that's four decisions before any value. What I'd like to try instead is, um, start with the microphone only, let them dictate one sentence into a test field, show them the result, and only then ask for accessibility so we can paste into other apps. The model choice can default to the recommended one and live in settings. I'd also drop the shortcut step entirely and just teach the default shortcut with a small hint the first time. If we measure completion rate before and after, I'd expect a pretty big jump.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "So I've been thinking about the onboarding flow, and I think we're asking for too much up front. Right now a new user has to pick a model, grant microphone access, grant accessibility access, and set a shortcut before they can say a single word. That's four decisions before any value. What I'd like to try instead is start with the microphone only, let them dictate one sentence into a test field, show them the result, and only then ask for accessibility so we can paste into other apps. The model choice can default to the recommended one and live in settings. I'd also drop the shortcut step entirely and just teach the default shortcut with a small hint the first time. If we measure completion rate before and after, I'd expect a pretty big jump."
+   ]
+  },
+  {
+   "id": "long-03",
+   "category": "long",
+   "mode": "casual",
+   "raw": "Hey, quick update on the move. The movers are booked for Saturday the ninth starting at eight AM, and they said it should take about five hours. I still need to cancel the internet at the old place, and set it up at the new one, which, uh, the earliest slot they had was the following Tuesday. So we'll be on phone hotspots for a few days. Can you grab the spare keys from your mom's place before Friday? Also the landlord wants the deposit, which is two thousand one hundred dollars, by the first. I'll transfer my half tonight.",
+   "spoken": "Hey, quick update on the move. The movers are booked for Saturday the ninth starting at eight AM, and they said it should take about five hours. I still need to cancel the internet at the old place, and set it up at the new one, which, uh, the earliest slot they had was the following Tuesday. So we'll be on phone hotspots for a few days. Can you grab the spare keys from your mom's place before Friday? Also the landlord wants the deposit, which is two thousand one hundred dollars, by the first. I'll transfer my half tonight.",
+   "vocabulary": null,
+   "screen": null,
+   "before": null,
+   "intended": [
+    "Hey, quick update on the move. The movers are booked for Saturday the 9th starting at 8 AM, and they said it should take about five hours. I still need to cancel the internet at the old place and set it up at the new one, which, the earliest slot they had was the following Tuesday. So we'll be on phone hotspots for a few days. Can you grab the spare keys from your mom's place before Friday? Also, the landlord wants the deposit, which is $2,100, by the first. I'll transfer my half tonight."
+   ]
+  }
+ ]
+}

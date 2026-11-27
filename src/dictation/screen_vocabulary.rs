@@ -107,16 +107,20 @@ pub(crate) fn from_focused_window() -> Option<Vec<String>> {
     let mut text = pid
         .and_then(crate::accessibility::focused_window_text)
         .unwrap_or_default();
-    if let Some(seen) = pid.and_then(crate::dictation::refiner::seen_in_window) {
+    let seen = pid.and_then(crate::dictation::refiner::seen_in_window);
+    if let Some(seen) = &seen {
         text.push('\n');
-        text.push_str(&seen);
+        text.push_str(seen);
     }
     let found = extract_up_to(
         &text,
         &crate::dictation::vocabulary::terms(),
         crate::dictation::refiner::SCREEN_CANDIDATES,
     );
-    crate::dictation::refiner::set_screen_candidates(found.clone());
+    // The refiner's On-screen line is the screenshot's text, as it was
+    // trained on, or the Accessibility text without one.
+    let screen = seen.unwrap_or_else(|| text.clone());
+    crate::dictation::refiner::set_screen_candidates(screen, found.clone());
     let terms: Vec<String> = found.into_iter().take(MAX_TERMS).collect();
     tracing::debug!(
         terms = terms.len(),
@@ -148,8 +152,11 @@ impl ScreenVocabulary {
     /// that ignores the vocabulary, nothing reads Accessibility at all.
     #[cfg(target_os = "macos")]
     pub(crate) fn start(&mut self, pending: bool) {
-        let reading =
-            crate::labs::screen_vocabulary() && crate::dictation::vocabulary::uses_terms();
+        // Fork: the local refiner reads the window too, whatever the speech
+        // model does with its terms.
+        let reading = crate::labs::screen_vocabulary()
+            && (crate::dictation::vocabulary::uses_terms()
+                || crate::dictation::refiner::wants_context());
         let Some(sender) = self.begin(pending, reading) else {
             return;
         };

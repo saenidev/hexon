@@ -186,9 +186,13 @@ impl Capture {
     /// The transcript of a clip of `clip_samples`, when a round heard all of
     /// its speech. Called on the engine thread, after any round still running.
     pub(crate) fn reuse(&self, clip_samples: usize) -> Option<String> {
-        let inner = self.inner.lock().unwrap_or_else(|poison| poison.into_inner());
+        let inner = self
+            .inner
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         let round = inner.round.as_ref()?;
-        let covers = round.samples <= clip_samples && inner.speech_end + QUIET_REUSE <= round.samples;
+        let covers =
+            round.samples <= clip_samples && inner.speech_end + QUIET_REUSE <= round.samples;
         tracing::info!(
             covers,
             round_ms = round.samples / 16,

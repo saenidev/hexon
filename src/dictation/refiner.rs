@@ -4,10 +4,11 @@
 //! A mode selects it with the rewrite model `local/phonon-refiner`; the
 //! model's variant may name a writing mode (`minimal`, `casual`, `formal`,
 //! `prompt`), otherwise the app in front picks one. The refiner is a
-//! fine-tuned 1.7B model that takes a fixed system prompt, a writing-mode
-//! line, a vocabulary line, and the bare transcript, exactly as Phonon builds
-//! them (`sidecar/polish_server.py`, `crates/phonon-win/src/polish.rs`), so a
-//! mode's own prompt text is not used.
+//! fine-tuned 1.7B model that takes the prompt it was trained on
+//! ([`prompt`]): a fixed instruction, a writing-mode line, the vocabulary,
+//! the screen's text and the text before the cursor, and the transcript, so
+//! a mode's own prompt text is not used. Its answer then goes through this
+//! fork's own deterministic passes ([`after`]).
 //!
 //! The server is one state machine ([`Server`]): it loads the model once,
 //! binds a free loopback port, and ends when Hex does (its stdin is a pipe
@@ -27,25 +28,23 @@ use crate::dictation::context::ContextSnapshot;
 use crate::dictation::processor::Model;
 use crate::dictation::vocabulary::VocabularyEntry;
 
+pub(crate) mod after;
+pub(crate) mod bench;
+mod prompt;
+
+use self::prompt::{MODES, context_part, fixed_part, user_turn};
+
 /// The provider half of the rewrite model key that selects this engine.
 pub(crate) const PROVIDER: &str = "local";
-const MODEL_FOLDER: &str = "phonon-refiner";
+/// Hex's own copy of the refiner revision below (its draft model beside it).
+const MODEL_FOLDER: &str = "phonon-refiner-1.1";
 const MODEL_FILE: &str = "phonon-refiner-1.7b-Q4_K_S-e4.gguf";
-const SYSTEM_PROMPT: &str = "Rewrite the raw dictation transcript into the exact text the speaker intended. Fix recognition errors and technical terms, keep the speaker's wording and casing style, do not add or drop content.";
-const VOCABULARY_PREFIX: &str = "Vocabulary the speaker may use: ";
-/// `writing_modes` from the refiner's `phonon_refiner.json`.
-const MODES: [(&str, &str); 4] = [
-    ("minimal", "Writing mode: minimal (notes and documents)."),
-    ("casual", "Writing mode: casual (a chat message)."),
-    ("formal", "Writing mode: formal (an email or document)."),
-    (
-        "prompt",
-        "Writing mode: prompt (an instruction to an AI assistant).",
-    ),
-];
-/// Five slots of 2048 tokens (four writing modes and the wake-up slot): the
-/// model's context, as Phonon runs it, each.
-const CONTEXT_TOKENS: &str = "10240";
+/// The refiner revision the prompt is written for (Phonon 1.1, `en_v6_avg`):
+/// its copy in the Hugging Face cache is used when Hex has none of its own.
+const MODEL_REVISION: &str = "2a2f6ef99da599e7db244905faf7da77ce3755d1";
+/// Five slots of 4096 tokens (four writing modes and the wake-up slot): room
+/// for a screen of 350 words, the vocabulary, and a long dictation's answer.
+const CONTEXT_TOKENS: &str = "20480";
 const DRAFT_FILE: &str = "phonon-refiner-1.7b-dflash2-drafter.gguf";
 /// How long a failed start waits before the next dictation tries again.
 const RETRY_AFTER: Duration = Duration::from_secs(30);
@@ -85,8 +84,18 @@ const SCREEN_FRESH: Duration = Duration::from_secs(120);
 const SCREEN_READ_MS: i32 = 2500;
 /// Most on-screen terms offered to the model for one dictation.
 const SCREEN_RELEVANT: usize = 12;
-/// The terms the last window read found, and when.
-static SCREEN: Mutex<Option<(Instant, Vec<String>)>> = Mutex::new(None);
+/// What the last window read found, and when.
+static SCREEN: Mutex<Option<(Instant, Seen)>> = Mutex::new(None);
+
+/// One window read: its text and the terms found in it.
+#[derive(Clone, Default)]
+struct Seen {
+    text: String,
+    terms: Vec<String>,
+}
+
+/// The focused field's text before the cursor, read as the capture started.
+static BEFORE: Mutex<Option<(Instant, String)>> = Mutex::new(None);
 
 /// Whether a window read is under way.
 static SCREEN_READING: AtomicBool = AtomicBool::new(false);
@@ -95,19 +104,36 @@ static SCREEN_READING: AtomicBool = AtomicBool::new(false);
 /// dictation ever waits.
 const SCREEN_WAIT: Duration = Duration::from_millis(250);
 
-/// A window read began: the last window's terms no longer apply.
+/// A capture started: the last capture's window and field no longer apply.
+pub(crate) fn capture_started() {
+    *SCREEN.lock().unwrap_or_else(|poison| poison.into_inner()) = None;
+    *BEFORE.lock().unwrap_or_else(|poison| poison.into_inner()) = None;
+}
+
+/// A window read began.
 pub(crate) fn screen_read_started() {
     *SCREEN.lock().unwrap_or_else(|poison| poison.into_inner()) = None;
     SCREEN_READING.store(true, Ordering::Release);
 }
 
-/// Records what one window read found (`screen_vocabulary`).
-pub(crate) fn set_screen_candidates(terms: Vec<String>) {
-    *SCREEN.lock().unwrap_or_else(|poison| poison.into_inner()) = Some((Instant::now(), terms));
+/// Records what one window read found (`screen_vocabulary`): the window's
+/// text and the terms in it. The server reads them into this capture's slot
+/// now, while the speaker is still talking.
+pub(crate) fn set_screen_candidates(text: String, terms: Vec<String>) {
+    *SCREEN.lock().unwrap_or_else(|poison| poison.into_inner()) =
+        Some((Instant::now(), Seen { text, terms }));
     SCREEN_READING.store(false, Ordering::Release);
+    read_ahead();
 }
 
-fn screen_candidates() -> Vec<String> {
+/// Records the focused field's text before the cursor, read as the capture
+/// started (`recognition::context_watch`).
+pub(crate) fn set_before_cursor(before: String) {
+    *BEFORE.lock().unwrap_or_else(|poison| poison.into_inner()) = Some((Instant::now(), before));
+    read_ahead();
+}
+
+fn seen() -> Seen {
     let started = Instant::now();
     while SCREEN_READING.load(Ordering::Acquire) && started.elapsed() < SCREEN_WAIT {
         std::thread::sleep(Duration::from_millis(5));
@@ -117,8 +143,124 @@ fn screen_candidates() -> Vec<String> {
         .unwrap_or_else(|poison| poison.into_inner())
         .as_ref()
         .filter(|(at, _)| at.elapsed() < SCREEN_FRESH)
-        .map(|(_, terms)| terms.clone())
+        .map(|(_, seen)| seen.clone())
         .unwrap_or_default()
+}
+
+fn before_cursor() -> Option<String> {
+    BEFORE
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .as_ref()
+        .filter(|(at, _)| at.elapsed() < SCREEN_FRESH)
+        .map(|(_, before)| before.clone())
+}
+
+/// The app in front as the recognition loop last saw it, for the writing
+/// mode of a read-ahead.
+static FOCUS: Mutex<Option<ContextSnapshot>> = Mutex::new(None);
+
+pub(crate) fn focus(context: &ContextSnapshot) {
+    *FOCUS.lock().unwrap_or_else(|poison| poison.into_inner()) = Some(context.clone());
+}
+
+/// Reads this capture's fixed part and context lines into its writing
+/// mode's slot in the background, so the release reads only the transcript.
+/// Only while the server runs and a mode selects the refiner.
+fn read_ahead() {
+    if !READ_AHEAD.load(Ordering::Acquire) {
+        return;
+    }
+    let port = match SERVER.try_lock().as_deref() {
+        Ok(Server::Ready { port, .. }) => *port,
+        _ => return,
+    };
+    let Some(context) = FOCUS
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .clone()
+    else {
+        return;
+    };
+    let mode = READ_AHEAD_MODE
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .clone()
+        .filter(|mode| MODES.iter().any(|(name, _)| name == mode))
+        .unwrap_or_else(|| mode_for(&context).to_owned());
+    std::thread::spawn(move || {
+        let vocabulary = crate::dictation::vocabulary::entries();
+        let seen = seen();
+        let before = before_cursor();
+        let _ = read_context(
+            port,
+            &mode,
+            &vocabulary,
+            &seen.text,
+            before.as_deref(),
+            Duration::from_secs(5),
+        );
+    });
+}
+
+/// Reads `mode`'s fixed part and this dictation's context lines into the
+/// mode's slot, so a request that adds only its transcript reads only that.
+pub(crate) fn read_context(
+    port: u16,
+    mode: &str,
+    vocabulary: &[VocabularyEntry],
+    screen: &str,
+    before: Option<&str>,
+    timeout: Duration,
+) -> Result<()> {
+    let slot = MODES
+        .iter()
+        .position(|(name, _)| *name == mode)
+        .unwrap_or(0);
+    let fixed = fixed_part(mode, vocabulary);
+    primed(port, slot, &fixed, timeout)?;
+    // The terms that sound like the dictation are not known yet; the
+    // On-screen and Before-cursor lines are.
+    let lines = context_part(
+        vocabulary,
+        &prompt::Context {
+            terms: &[],
+            screen: Some(screen),
+            before,
+        },
+    );
+    if lines.is_empty() {
+        return Ok(());
+    }
+    post(
+        port,
+        "/completion",
+        &json!({
+            "prompt": format!("{fixed}{lines}"),
+            "id_slot": slot,
+            "n_predict": 0,
+            "cache_prompt": true,
+            "special": true,
+        }),
+        timeout,
+    )?;
+    Ok(())
+}
+
+/// The running server's port, starting it if needed (the benchmark).
+pub(crate) fn server_port(timeout: Duration) -> Result<u16> {
+    ready_port(Instant::now() + timeout)
+}
+
+/// Whether a mode selects the refiner, so a capture's reads go to it.
+static READ_AHEAD: AtomicBool = AtomicBool::new(false);
+/// That mode's pinned writing mode, if it names one.
+static READ_AHEAD_MODE: Mutex<Option<String>> = Mutex::new(None);
+
+/// Whether the refiner wants this capture's window and field text: a mode
+/// selects it.
+pub(crate) fn wants_context() -> bool {
+    READ_AHEAD.load(Ordering::Acquire)
 }
 
 #[cfg(target_os = "macos")]
@@ -252,6 +394,18 @@ static PREWARMING: AtomicBool = AtomicBool::new(false);
 
 /// Loads the model in the background so the first dictation finds it ready,
 /// and reads each writing mode's fixed prompt part once.
+/// Whether a mode selects the refiner now, and the writing mode the default
+/// mode pins; one that does loads the model and reads each capture's context.
+pub(crate) fn used(uses: bool, pinned: Option<String>) {
+    READ_AHEAD.store(uses, Ordering::Release);
+    *READ_AHEAD_MODE
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = pinned;
+    if uses {
+        prewarm();
+    }
+}
+
 pub(crate) fn prewarm() {
     if PREWARMING.swap(true, Ordering::AcqRel) {
         return;
@@ -261,7 +415,11 @@ pub(crate) fn prewarm() {
         let vocabulary = crate::dictation::vocabulary::entries();
         let outcome = ready_port(started + PREWARM_DEADLINE).and_then(|port| {
             // One short generation pays the first-request cost now.
-            let warm = format!("{}{}", fixed_part("minimal", &vocabulary), user_turn("Warm up."));
+            let warm = format!(
+                "{}{}",
+                fixed_part("minimal", &vocabulary),
+                user_turn("Warm up.", None)
+            );
             complete(port, 0, &warm, 8, PREWARM_DEADLINE)?;
             for (slot, (mode, _)) in MODES.iter().enumerate() {
                 primed(port, slot, &fixed_part(mode, &vocabulary), PREWARM_DEADLINE)?;
@@ -371,7 +529,8 @@ pub(crate) fn refine_observed(
 ) {
     let started = Instant::now();
     let mode = model.and_then(|model| model.variant.as_deref());
-    let (text, fallback) = match refine(transcript, context, vocabulary, mode, deadline, cancelled) {
+    let (text, fallback) = match refine(transcript, context, vocabulary, mode, deadline, cancelled)
+    {
         Ok(text) => (Some(text), None),
         Err(error) => (None, Some(error.to_string())),
     };
@@ -393,18 +552,131 @@ pub(crate) fn refine(
     deadline: Duration,
     cancelled: &AtomicBool,
 ) -> Result<String> {
-    let started = Instant::now();
-    let until = started + deadline;
-    let mut spoken = heard_as(transcript, vocabulary);
-    // What the screen shows and the speaker seems to have said goes to the
-    // model; words that spell an on-screen term outright become it.
-    let (seen, exact) = on_screen(&spoken, &screen_candidates());
-    for (said, term) in &exact {
-        spoken = replace_phrase(&spoken, said, term);
-    }
     let mode = mode
         .filter(|mode| MODES.iter().any(|(name, _)| name == mode))
         .unwrap_or_else(|| mode_for(context));
+    let seen = seen();
+    let before = before_cursor();
+    let request = Request {
+        transcript,
+        mode,
+        screen: &seen.text,
+        candidates: &seen.terms,
+        before: before.as_deref(),
+        vocabulary,
+        options: Options::default(),
+    };
+    refine_with(&request, Instant::now() + deadline, cancelled).map(|refined| refined.text)
+}
+
+/// One refinement's inputs.
+pub(crate) struct Request<'a> {
+    pub(crate) transcript: &'a str,
+    pub(crate) mode: &'a str,
+    /// The front window's text.
+    pub(crate) screen: &'a str,
+    /// The terms found in it.
+    pub(crate) candidates: &'a [String],
+    pub(crate) before: Option<&'a str>,
+    pub(crate) vocabulary: &'a [VocabularyEntry],
+    pub(crate) options: Options,
+}
+
+/// How the prompt and the answer are made. The default is this fork's; the
+/// benchmark (`hex dev refine`) turns parts off to compare them.
+#[derive(Clone, Copy)]
+pub(crate) struct Options {
+    /// The On-screen and Before-cursor lines (refiner 1.1).
+    pub(crate) context_lines: bool,
+    /// On-screen terms that sound like the dictation, in the vocabulary line.
+    pub(crate) screen_terms: bool,
+    /// The deterministic passes after the model ([`after`]).
+    pub(crate) after: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            context_lines: true,
+            screen_terms: false,
+            after: true,
+        }
+    }
+}
+
+/// A refinement and how the server spent its time on it.
+pub(crate) struct Refined {
+    pub(crate) text: String,
+    pub(crate) prompt: String,
+    pub(crate) server_ms: u64,
+    pub(crate) read_tokens: usize,
+    pub(crate) written_tokens: usize,
+    pub(crate) cached: bool,
+}
+
+/// What one request sends the model: the transcript as it goes in, the
+/// on-screen terms that sound like it, the mode's fixed part, and the whole
+/// prompt.
+pub(crate) struct Composed {
+    pub(crate) spoken: String,
+    terms: Vec<String>,
+    fixed: String,
+    pub(crate) prompt: String,
+}
+
+pub(crate) fn compose(request: &Request<'_>) -> Composed {
+    let options = request.options;
+    let vocabulary = request.vocabulary;
+    let mut spoken = heard_as(request.transcript, vocabulary);
+    // The screen's terms that sound like part of the dictation; words that
+    // spell one outright become it.
+    let (terms, exact) = on_screen(&spoken, request.candidates);
+    for (said, term) in &exact {
+        spoken = replace_phrase(&spoken, said, term);
+    }
+    let fixed = fixed_part(request.mode, vocabulary);
+    let no_terms: [String; 0] = [];
+    let context = prompt::Context {
+        terms: if options.screen_terms {
+            &terms
+        } else {
+            &no_terms
+        },
+        screen: options.context_lines.then_some(request.screen),
+        before: if options.context_lines {
+            request.before
+        } else {
+            None
+        },
+    };
+    let prompt = format!(
+        "{fixed}{}{}",
+        context_part(vocabulary, &context),
+        user_turn(&spoken, context.before)
+    );
+    Composed {
+        spoken,
+        terms,
+        fixed,
+        prompt,
+    }
+}
+
+pub(crate) fn refine_with(
+    request: &Request<'_>,
+    until: Instant,
+    cancelled: &AtomicBool,
+) -> Result<Refined> {
+    let started = Instant::now();
+    let options = request.options;
+    let vocabulary = request.vocabulary;
+    let Composed {
+        spoken,
+        terms,
+        fixed,
+        prompt,
+    } = compose(request);
+    let mode = request.mode;
     let slot = MODES
         .iter()
         .position(|(name, _)| *name == mode)
@@ -414,17 +686,12 @@ pub(crate) fn refine(
         return Err(eyre!("the local rewrite was cancelled"));
     }
     let left = |until: Instant| until.saturating_duration_since(Instant::now());
-    let fixed = fixed_part(mode, vocabulary);
     // The server holds this mode's fixed part ready in its own slot, so only
-    // the on-screen terms and the transcript are read now.
+    // the context lines and the transcript are read now (and the context
+    // lines too were read ahead while the speaker talked).
     if let Err(error) = primed(port, slot, &fixed, left(until)) {
         tracing::warn!(%error, "local refiner could not prepare its fixed prompt part");
     }
-    let prompt = format!(
-        "{fixed}{}{}",
-        screen_part(vocabulary, &seen),
-        user_turn(&spoken)
-    );
     // The same prompt answered a moment ago (a round's early run, or one
     // still on its way) gives the same text: the decoding is greedy.
     if let Some(answer) = answered(&prompt, until) {
@@ -433,10 +700,17 @@ pub(crate) fn refine(
             total_ms = started.elapsed().as_millis() as u64,
             "local refiner answer was ready"
         );
-        return answer;
+        return answer.map(|text| Refined {
+            text,
+            prompt,
+            server_ms: 0,
+            read_tokens: 0,
+            written_tokens: 0,
+            cached: true,
+        });
     }
     // Phonon's output budget is 1.5 x the transcript's tokens + 32; a token
-    // is about four characters here, and the length guard catches the rest.
+    // is about four characters here.
     let budget = spoken.len() * 2 / 5 + 48;
     let answer = match complete(port, slot, &prompt, budget, left(until)) {
         Ok(answer) => answer,
@@ -449,7 +723,7 @@ pub(crate) fn refine(
     };
     tracing::info!(
         mode,
-        on_screen = seen.len(),
+        on_screen = terms.len(),
         total_ms = started.elapsed().as_millis() as u64,
         server_ms = answer.server_ms,
         read_tokens = answer.read_tokens,
@@ -458,12 +732,34 @@ pub(crate) fn refine(
     );
     // A request that read far more than its own words lost the fixed part
     // (the server restarted or dropped it): read it again next time.
-    if answer.read_tokens > spoken.len() / 2 + 64 {
+    if answer.read_tokens > prompt.len().saturating_sub(fixed.len()) / 2 + 64 {
         unprime(slot);
     }
-    let refined = guarded(&spoken, &answer.text).map(|answer| spelled(&answer, vocabulary));
+    // An answer that stopped at its budget lost its tail.
+    let refined = if answer.written_tokens >= budget {
+        Err(eyre!(
+            "the local refiner's answer was cut at its length budget"
+        ))
+    } else {
+        guarded(&spoken, &answer.text)
+    }
+    .map(|answer| {
+        let answer = if options.after {
+            after::apply(&spoken, &answer, mode)
+        } else {
+            answer
+        };
+        spelled(&answer, vocabulary)
+    });
     asking_ended(&prompt, refined.as_ref().ok().cloned());
-    refined
+    refined.map(|text| Refined {
+        text,
+        prompt,
+        server_ms: answer.server_ms,
+        read_tokens: answer.read_tokens,
+        written_tokens: answer.written_tokens,
+        cached: false,
+    })
 }
 
 /// The last few prompts and their final text, and the prompts being asked.
@@ -592,63 +888,11 @@ fn unprime_all() {
     *PRIMED.lock().unwrap_or_else(|poison| poison.into_inner()) = [None, None, None, None];
 }
 
-/// The part of the prompt that is the same for every dictation in one
-/// writing mode: Phonon's system prompt, the mode line, and the saved
-/// vocabulary in its saved order (up to the refiner's cap of 80 terms, less
-/// room for on-screen terms).
-fn fixed_part(mode: &str, vocabulary: &[VocabularyEntry]) -> String {
-    let mode_line = MODES
-        .iter()
-        .find(|(name, _)| *name == mode)
-        .map_or(MODES[0].1, |(_, line)| line);
-    let terms: Vec<&str> = vocabulary
-        .iter()
-        .map(|entry| entry.term.trim())
-        .filter(|term| !term.is_empty())
-        .take(80 - SCREEN_RELEVANT)
-        .collect();
-    let vocabulary = if terms.is_empty() {
-        String::new()
-    } else {
-        format!("\n{VOCABULARY_PREFIX}{}", terms.join(", "))
-    };
-    format!("<|startoftext|><|im_start|>system\n{SYSTEM_PROMPT}\n{mode_line}{vocabulary}")
-}
-
-/// The on-screen terms that sound like this dictation, continuing the
-/// vocabulary line (or starting it when no vocabulary is saved).
-fn screen_part(vocabulary: &[VocabularyEntry], seen: &[String]) -> String {
-    let new: Vec<&str> = seen
-        .iter()
-        .map(|term| term.trim())
-        .filter(|term| {
-            !term.is_empty()
-                && !vocabulary
-                    .iter()
-                    .any(|entry| entry.term.eq_ignore_ascii_case(term))
-        })
-        .collect();
-    if new.is_empty() {
-        String::new()
-    } else if vocabulary.iter().any(|entry| !entry.term.trim().is_empty()) {
-        format!(", {}", new.join(", "))
-    } else {
-        format!("\n{VOCABULARY_PREFIX}{}", new.join(", "))
-    }
-}
-
-fn user_turn(spoken: &str) -> String {
-    format!(
-        "<|im_end|>\n<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n<think></think>",
-        spoken.trim()
-    )
-}
-
 /// Phonon's length guard: an empty, runaway, or collapsed answer is refused,
 /// so the caller pastes what was heard.
 fn guarded(spoken: &str, answer: &str) -> Result<String> {
-    let spoken_words = spoken.split_whitespace().count();
-    let answer_words = answer.split_whitespace().count();
+    let spoken_words = counted_words(spoken);
+    let answer_words = counted_words(answer);
     if answer_words == 0 {
         return Err(eyre!("the local refiner returned empty text"));
     }
@@ -659,6 +903,67 @@ fn guarded(spoken: &str, answer: &str) -> Result<String> {
         return Err(eyre!("the local refiner dropped most of the dictation"));
     }
     Ok(answer.to_owned())
+}
+
+/// Words as the length guard counts them: a run of spoken number words
+/// ("five five five, one two three") counts once, as the digits the model
+/// writes for it ("555-123") do.
+fn counted_words(text: &str) -> usize {
+    const NUMBER_WORDS: [&str; 37] = [
+        "zero",
+        "oh",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
+        "thirty",
+        "forty",
+        "fifty",
+        "sixty",
+        "seventy",
+        "eighty",
+        "ninety",
+        "hundred",
+        "thousand",
+        "million",
+        "billion",
+        "point",
+        "double",
+        "triple",
+        "and",
+    ];
+    let mut count = 0;
+    let mut in_number = false;
+    for word in text.split_whitespace() {
+        let bare = word
+            .trim_matches(|c: char| !c.is_alphanumeric())
+            .to_lowercase();
+        let number = !bare.is_empty()
+            && (bare.chars().all(|c| c.is_ascii_digit())
+                || bare.split('-').all(|part| NUMBER_WORDS.contains(&part)))
+            && !(bare == "and" && !in_number);
+        if !(number && in_number) {
+            count += 1;
+        }
+        in_number = number;
+    }
+    count
 }
 
 /// The transcript with each vocabulary term's "sounds like" spellings
@@ -805,7 +1110,14 @@ fn mode_for(context: &ContextSnapshot) -> &'static str {
         "lapis",
     ];
     const CASUAL_APPS: [&str; 8] = [
-        "discord", "signal", "telegram", "whatsapp", "messages", "messenger", "beeper", "wechat",
+        "discord",
+        "signal",
+        "telegram",
+        "whatsapp",
+        "messages",
+        "messenger",
+        "beeper",
+        "wechat",
     ];
     const FORMAL_APPS: [&str; 11] = [
         "microsoft teams",
@@ -992,25 +1304,27 @@ fn draft_arguments(model: &std::path::Path) -> Vec<std::ffi::OsString> {
     else {
         return Vec::new();
     };
-    let mut arguments: Vec<std::ffi::OsString> =
-        ["--spec-type", "draft-dflash", "-ngld", "99", "--spec-draft-n-max", "12", "-md"]
-            .iter()
-            .map(Into::into)
-            .collect();
+    let mut arguments: Vec<std::ffi::OsString> = [
+        "--spec-type",
+        "draft-dflash",
+        "-ngld",
+        "99",
+        "--spec-draft-n-max",
+        "12",
+        "-md",
+    ]
+    .iter()
+    .map(Into::into)
+    .collect();
     arguments.push(draft.into());
     arguments
 }
 
 /// `llama-server` beside the app first (a bundled copy), then Homebrew's.
 fn program() -> Option<PathBuf> {
-    let bundled = std::env::current_exe().ok().and_then(|exe| {
-        Some(
-            exe.parent()?
-                .parent()?
-                .join("Helpers")
-                .join("llama-server"),
-        )
-    });
+    let bundled = std::env::current_exe()
+        .ok()
+        .and_then(|exe| Some(exe.parent()?.parent()?.join("Helpers").join("llama-server")));
     bundled
         .into_iter()
         .chain([
@@ -1020,22 +1334,24 @@ fn program() -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-/// The refiner's GGUF: Hex's own models folder first, then the copy Phonon
-/// downloaded into the Hugging Face cache.
+/// The refiner's GGUF: `HEX_REFINER_MODEL` (the benchmark compares
+/// revisions), Hex's own models folder, then the copy of the pinned revision
+/// in the Hugging Face cache (Phonon downloads it there).
 fn model() -> Option<PathBuf> {
+    if let Some(path) = std::env::var_os("HEX_REFINER_MODEL").map(PathBuf::from) {
+        return path.is_file().then_some(path);
+    }
     let own = crate::app_paths::models_dir()
         .ok()
         .map(|models| models.join(MODEL_FOLDER).join(MODEL_FILE));
     if let Some(own) = own.filter(|path| path.is_file()) {
         return Some(own);
     }
-    let snapshots = crate::app_paths::home_dir()?
-        .join(".cache/huggingface/hub/models--Infatoshi--phonon-refiner-1.7b/snapshots");
-    std::fs::read_dir(snapshots)
-        .ok()?
-        .flatten()
-        .map(|entry| entry.path().join(MODEL_FILE))
-        .find(|path| path.is_file())
+    let cached = crate::app_paths::home_dir()?
+        .join(".cache/huggingface/hub/models--Infatoshi--phonon-refiner-1.7b/snapshots")
+        .join(MODEL_REVISION)
+        .join(MODEL_FILE);
+    cached.is_file().then_some(cached)
 }
 
 fn get(port: u16, path: &str, timeout: Duration) -> Result<Value> {

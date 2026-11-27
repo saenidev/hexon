@@ -170,10 +170,16 @@ fn remove_final_period(text: &str) -> String {
     let trimmed = text.trim_end();
     let last_word = trimmed.split_whitespace().next_back().unwrap_or("");
     let abbreviation = last_word.trim_end_matches('.').contains('.')
-        || ["etc.", "vs.", "Mr.", "Mrs.", "Ms.", "Dr.", "Inc.", "Ltd.", "Jr.", "Sr."]
-            .contains(&last_word);
+        || [
+            "etc.", "vs.", "Mr.", "Mrs.", "Ms.", "Dr.", "Inc.", "Ltd.", "Jr.", "Sr.",
+        ]
+        .contains(&last_word);
     if trimmed.ends_with('.') && !trimmed.ends_with("..") && !abbreviation {
-        format!("{}{}", &trimmed[..trimmed.len() - 1], &text[trimmed.len()..])
+        format!(
+            "{}{}",
+            &trimmed[..trimmed.len() - 1],
+            &text[trimmed.len()..]
+        )
     } else {
         text.to_owned()
     }

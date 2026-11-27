@@ -95,7 +95,11 @@ impl CaretTextRead {
     /// lab is on. Off, nothing touches Accessibility and no thread starts.
     #[cfg(target_os = "macos")]
     pub(crate) fn start(&mut self, pending: bool) {
-        if !pending || !crate::labs::cursor_context() {
+        // Fork: the local refiner's Before-cursor line reads it too; only
+        // the lab puts it in the context an OpenCode rewrite sees (`take`).
+        if !pending
+            || !(crate::labs::cursor_context() || crate::dictation::refiner::wants_context())
+        {
             return;
         }
         let Some(sender) = self.begin(true) else {
@@ -114,6 +118,9 @@ impl CaretTextRead {
                 }
                 let _done = Done(running);
                 if let Some(caret) = from_focused_element() {
+                    if crate::dictation::refiner::wants_context() {
+                        crate::dictation::refiner::set_before_cursor(caret.before.clone());
+                    }
                     let _ = sender.send(caret);
                 }
             });

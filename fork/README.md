@@ -3,38 +3,111 @@
 Branch `phonon-refiner` of `anomalyco/hex` (remote `upstream`). It adds one
 rewrite engine: Phonon's refiner model (`Infatoshi/phonon-refiner-1.7b`, a
 fine-tuned LFM3-1.7B), run on this Mac by a `llama-server` that Hex starts,
-keeps loaded, and stops when Hex ends.
+keeps loaded, and stops when Hex ends. Since 2026-11-27 it runs refiner
+revision `2a2f6ef` (Phonon 1.1, `en_v6_avg`), with that revision's prompt.
 
 ## What changed
 
-1. `src/dictation/refiner.rs` (new): the local rewrite engine. It builds
-   Phonon's prompt, picks the writing mode per app, matches on-screen terms
-   to the dictation by sound, guards against runaway answers, and runs the
-   server's state machine.
-2. `src/screen_text.swift` (new): the front window's text from a screenshot
-   (ScreenCaptureKit and Vision), for Labs › Screen vocabulary.
-3. `src/dictation/processor.rs`: a mode whose rewrite model is
+1. `src/dictation/refiner.rs` (new): the local rewrite engine. It picks the
+   writing mode per app, matches on-screen terms to the dictation by sound,
+   guards against runaway answers, runs the server's state machine, and reads
+   each capture's context into the server while the speaker talks.
+2. `src/dictation/refiner/prompt.rs`: the prompt refiner 1.1 was trained on,
+   written from its model card: instruction, mode line, vocabulary, the
+   screen's first 350 words (`On screen:`), the last 40 words before the
+   cursor (`Before cursor:`), and the transcript through the join rule.
+   `fork/bench/check_prompt.py` checks it byte for byte against the 28
+   prompts Phonon publishes for this revision.
+3. `src/dictation/refiner/after/`: this fork's own passes over the model's
+   answer, each from a failure measured on the benchmarks below:
+   - `kept.rs`: up to three spoken words the model only deleted come back,
+     unless they were fillers ("um", a filler "like"), a repeat, part of a
+     self-correction, spoken layout, or absorbed into a number;
+   - `repeats.rs`: a restart (the same three or more words twice in a row)
+     loses its first copy;
+   - `openers.rs`: a leading "Okay,", "Yeah,", "Well,", "And", … the model
+     dropped comes back (not "so", which the owner deletes; not in formal
+     writing);
+   - `lines.rs`: spoken "new paragraph" / "new line" standing alone become
+     breaks, bullets lose the words "bullet point", dictated steps ("One, …
+     Two, …", "Step one, …", "1. … 2. …") become a numbered list, and a formal
+     email's greeting and sign-off go on their own lines;
+   - `numbers.rs`: spoken phone numbers and amounts of money left in words
+     become digits (`555-123-4567`, `$93.76`, `$1.5 million`).
+   The length guard counts a run of number words once, so `555-123-4567` for
+   ten spoken digits is not taken for a dropped dictation.
+4. `src/screen_text.swift` (new): the front window's text from a screenshot
+   (ScreenCaptureKit and Vision) in reading order, for the `On screen:` line
+   and Labs › Screen vocabulary.
+5. `src/dictation/caret_text.rs`, `src/recognition/context_watch.rs`: the text
+   before the cursor is read for the refiner whenever a mode selects it; it
+   reaches an OpenCode prompt only with Labs › Rewrite reads nearby text on.
+   Screen terms go to the refiner only, so the speech model keeps its stream.
+6. `src/dictation/processor.rs`: a mode whose rewrite model is
    `local/phonon-refiner` goes to the refiner instead of OpenCode.
-4. `src/personal_commands.rs`: two built-in transformations,
+7. `src/personal_commands.rs`: two built-in transformations,
    `lowercase-sentence-starts` and `no-final-period`.
-5. `src/dictation.rs`: a release after 300 ms of quiet keeps a 40 ms tail
-   instead of 200 ms.
-6. `src/recognition/context_watch.rs`: screen terms go to the refiner only,
-   so the speech model keeps its live stream.
+8. `src/dictation/rounds.rs`: rounds (below), and the short release tail they
+   use.
+9. `src/dictation/refiner/bench.rs`: `hex dev refine`, the refiner as a JSONL
+   filter, for the benchmarks.
 
 ## Why it is fast
 
-Measured on real dictations (`fork/bench-refiner.py`), same text out:
-
 1. Phonon's draft model through llama-server's `draft-dflash` mode: the small
    model proposes tokens, the refiner checks them. About 2x on long text.
-2. The fixed prompt part (instruction, mode, vocabulary) is read once per
-   writing mode into its own server slot. With `--swa-full` the server can
-   return to the end of that part, so each dictation reads only its own
-   words (about 20 tokens instead of 180).
-3. A wake-up request at key release. A server idle for a few seconds answers
+2. Each writing mode has its own server slot holding its fixed prompt part
+   (instruction, mode, vocabulary), so a dictation reads only what is new.
+3. Read-ahead: when the capture's screen read and cursor read arrive (they
+   start with the capture), the server reads the `On screen:` and
+   `Before cursor:` lines into the mode's slot while the speaker is still
+   talking. With a full 350-word screen a release reads about 21 tokens
+   instead of 378 and answers in 83 ms instead of 277 ms (median).
+4. A wake-up request at key release. A server idle for a few seconds answers
    two to five times slower; the wake-up overlaps the transcription.
-4. The server runs in macOS's interactive scheduling tier.
+5. The server runs in macOS's interactive scheduling tier.
+
+## Benchmarks
+
+`fork/bench/` (results in `fork/bench/results/`). Every system gets the same
+input; answers are scored against intended texts: strict (same text), loose
+(same words, ignoring case and punctuation), and word errors.
+
+- `run_text.py`: 149 held-out cases written before any output was seen
+  (`make_cases.py`), plus Phonon's 24 published correction and behaviour
+  cases (read from a Phonon checkout, `PHONON_CHECKOUT`).
+- `run_audio.py`: the same cases spoken by 10 voices (`make_audio.py`: Kokoro
+  and macOS, US, UK, Indian and Australian English), through each speech
+  model and each refiner.
+- `run_corpus.py`: the owner's own dictations Phonon stored, scored against
+  the owner's own edits and against Whisper large-v3-turbo.
+- `check_prompt.py`, `check_passes.py`: the prompt against Phonon's, and the
+  passes against Phonon's published rule cases (false alarms first).
+- `phonon_engine.py`, `phonon_release.py`: Phonon.app's own engine, run with
+  a sandboxed HOME so the owner's Phonon data is never touched.
+
+Results on 2026-11-27 (M1 Max; Phonon 1.1 from Phonon.app, which runs its
+MLX fallback on this Mac):
+
+| | text: strict / loose / word errors | spoken (298 clips) | owner's edits, word errors | correction ms (median) |
+| --- | --- | --- | --- | --- |
+| no rewrite | 24% / 38% / 36.1% | 32% / 55% / 19.5% | 13.6% | 0 |
+| fork before (refiner 1.0.1) | 69% / 75% / 10.5% | 62% / 74% / 8.9% | 10.5% | 76 |
+| Phonon 1.1 (number pass on) | 72% / 82% / 6.1% | 67% / 75% / 8.0% | 12.1% | 101 |
+| **this fork (refiner 1.1)** | **82% / 90% / 2.2%** | **76% / 87% / 3.0%** | 10.8% | **76** |
+
+On the owner's edited dictations the fork and its 1.0.1 predecessor are
+level (5 clips better, 6 worse, 63 the same). Against Whisper on 185 of the
+owner's dictations the fork has the fewest word errors of any rewrite (9.3%;
+Phonon 11.9%, the fork before 10.3%). Hex's speech model hears better than
+Phonon's (55% against 48% of spoken clips word-perfect before any rewrite).
+
+Where Phonon is still ahead: release latency. Phonon transcribes and refines
+while the speaker talks and keeps no audio after the key goes up, so its text
+is ready 59 ms after the release (median, its own streaming protocol). This
+fork records a 200 ms tail after the release, then transcribes (about 120 ms)
+and refines (76 ms, or 83 ms with a full screen read ahead). Rounds (below)
+close most of that gap but are off on this Mac.
 
 ## Rounds
 
@@ -57,6 +130,10 @@ launchd job `com.saeni.hex-fork-update` runs it daily at 04:30; its log is
 changes nothing and posts a notification. Hex's own updater is off in this
 build (`HEX_LOCAL_BUILD=1`).
 
+Phonon's refiner is not followed automatically: a new revision means a new
+prompt check (`check_prompt.py` against the new revision's fixtures), a new
+`MODEL_REVISION` and `MODEL_FOLDER`, and the benchmarks again.
+
 `fork/install.sh` builds, signs with the keychain certificate "Hex Local
 Build" (so macOS keeps the app's permissions across rebuilds), and installs.
 
@@ -75,9 +152,12 @@ else `minimal`).
 
 1. `llama-server`: `Hex.app/Contents/Helpers/llama-server` if present, else
    Homebrew's (`brew install llama.cpp`).
-2. The model file `phonon-refiner-1.7b-Q4_K_S-e4.gguf`: in
-   `~/Library/Application Support/hex/models/phonon-refiner/`, else the copy
-   Phonon downloaded into `~/.cache/huggingface/hub`.
+2. The model `phonon-refiner-1.7b-Q4_K_S-e4.gguf` of revision `2a2f6ef`
+   (SHA-256 `0455817…0e68`) and its drafter
+   `phonon-refiner-1.7b-dflash2-drafter.gguf`, in
+   `~/Library/Application Support/hex/models/phonon-refiner-1.1/`, else the
+   copy Phonon 1.1 downloaded into `~/.cache/huggingface/hub`. The previous
+   model (1.0.1) stays in `models/phonon-refiner/` for the benchmarks.
 
 ## Test it
 
@@ -94,6 +174,8 @@ python3 fork/e2e-refiner.py
 
 ## Licences
 
-Hex is MIT. The refiner code here is written for this fork from Phonon's
-published prompt format; Phonon itself is GPL-3 and none of its source is
-copied in. The model weights carry their own licence (see the model's page).
+Hex is MIT. The refiner code here is written for this fork from the model
+card's published prompt format and from measured failures; Phonon itself is
+GPL-3 and none of its source is copied in. The benchmarks read Phonon's
+published fixtures in place from a Phonon checkout and never copy them in.
+The model weights carry their own licence (see the model's page).

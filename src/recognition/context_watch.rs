@@ -61,6 +61,7 @@ impl ContextWatch {
         self.snapshot = next;
         crate::dictation::vocabulary::focus(&self.snapshot);
         crate::dictation::rounds::focus(&self.snapshot);
+        crate::dictation::refiner::focus(&self.snapshot);
         if switched_app {
             events.emit(&VoiceEvent::Context {
                 timestamp_ms: now_ms(),
@@ -73,6 +74,7 @@ impl ContextWatch {
     /// A shortcut's press started a capture. It may still be a provisional
     /// press a chord discards, so nothing reads the page or the screen yet.
     pub(super) fn begin(&mut self) {
+        crate::dictation::refiner::capture_started();
         self.screen.cancel();
         self.caret.cancel();
         self.capture.begin();

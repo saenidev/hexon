@@ -234,6 +234,9 @@ enum DevCommand {
         #[command(subcommand)]
         command: VoiceFilterCommand,
     },
+    /// Fork: run the local refiner over JSONL dictations (fork/bench).
+    #[command(hide = true)]
+    Refine,
 }
 
 #[cfg(target_os = "macos")]
@@ -371,6 +374,12 @@ fn main() -> Result<()> {
         _ => {}
     }
     if let Some(Command::Dev {
+        command: DevCommand::Refine,
+    }) = &cli.command
+    {
+        return dictation::refiner::bench::run();
+    }
+    if let Some(Command::Dev {
         command:
             DevCommand::VoiceFilter {
                 command:
@@ -472,7 +481,9 @@ fn main() -> Result<()> {
                         println!("{}", bundle.display());
                         return Ok(());
                     }
-                    DevCommand::VoiceFilter { .. } => unreachable!("handled before startup"),
+                    DevCommand::VoiceFilter { .. } | DevCommand::Refine => {
+                        unreachable!("handled before startup")
+                    }
                 };
                 let reply = local_api::call_developer(&command)?;
                 if let DeveloperReply::Error { code, message } = &reply {
@@ -484,7 +495,9 @@ fn main() -> Result<()> {
             #[cfg(not(debug_assertions))]
             {
                 match command {
-                    DevCommand::VoiceFilter { .. } => unreachable!("handled before startup"),
+                    DevCommand::VoiceFilter { .. } | DevCommand::Refine => {
+                        unreachable!("handled before startup")
+                    }
                 }
             }
         }

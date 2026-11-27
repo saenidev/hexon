@@ -19,6 +19,8 @@ SAMPLES = [
     "I might just use clawed code for this instead of codex.",
     "What model are you.",
     "I am not sure if the phonon model is working as well as fluid voice.",
+    "Okay, the build is green now.",
+    "It came to ninety three dollars and seventy six cents.",
 ]
 
 api = json.load(open(os.path.join(SUPPORT, "local-api.json")))
@@ -64,6 +66,9 @@ checks = [
     ("fillers removed", 0 in pasted and not {"um", "uh"} & set(words(pasted[0]))),
     ("self-correction resolved", 1 in pasted and "monday" in words(pasted[1]) and "friday" not in words(pasted[1])),
     ("vocabulary spelled", 5 in pasted and "Phonon" in pasted[5] and "FluidVoice" in pasted[5]),
+    # Refiner 1.1 drops a leading "okay"; the fork's opener pass keeps it.
+    ("opener kept", 6 in pasted and words(pasted[6])[:1] == ["okay"]),
+    ("money in digits", 7 in pasted and "93.76" in pasted[7]),
 ]
 for name, passed in checks:
     print(("ok   " if passed else "FAIL ") + name)

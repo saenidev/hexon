@@ -93,6 +93,13 @@ private func recognize(_ image: CGImage) -> String? {
     } catch {
         return nil
     }
-    let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    // Reading order, top to bottom and then left to right (Vision's origin is
+    // the bottom left): the refiner sees only the first 350 words.
+    let observations = (request.results ?? []).sorted {
+        let (a, b) = ($0.boundingBox, $1.boundingBox)
+        if abs(a.midY - b.midY) > min(a.height, b.height) / 2 { return a.midY > b.midY }
+        return a.minX < b.minX
+    }
+    let lines = observations.compactMap { $0.topCandidates(1).first?.string }
     return lines.joined(separator: "\n")
 }

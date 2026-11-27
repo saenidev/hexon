@@ -355,10 +355,15 @@ impl Profiles {
         let local = |profile: &Profile| {
             profile.ai_enabled && crate::dictation::refiner::selected(profile.model.as_ref())
         };
-        if !cfg!(test)
-            && (local(&profiles.default) || profiles.contextual.iter().any(|c| local(&c.profile)))
-        {
-            crate::dictation::refiner::prewarm();
+        if !cfg!(test) {
+            let uses =
+                local(&profiles.default) || profiles.contextual.iter().any(|c| local(&c.profile));
+            let pinned = profiles
+                .default
+                .model
+                .as_ref()
+                .and_then(|m| m.variant.clone());
+            crate::dictation::refiner::used(uses, pinned);
         }
         profiles
     }
