@@ -169,7 +169,10 @@ fn lowercase_sentence_starts(text: &str) -> String {
 fn remove_final_period(text: &str) -> String {
     let trimmed = text.trim_end();
     let last_word = trimmed.split_whitespace().next_back().unwrap_or("");
-    let abbreviation = last_word.trim_end_matches('.').contains('.')
+    // "U.S." and "e.g." are abbreviations; "$93.76." and "v3.5.2." end a
+    // sentence with a number.
+    let core = last_word.trim_end_matches('.');
+    let abbreviation = (core.contains('.') && !core.chars().any(|c| c.is_ascii_digit()))
         || [
             "etc.", "vs.", "Mr.", "Mrs.", "Ms.", "Dr.", "Inc.", "Ltd.", "Jr.", "Sr.",
         ]
