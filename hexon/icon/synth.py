@@ -1,16 +1,16 @@
 """Draws the Hexon icon's layer (app/AppIcon.icon/Assets/Image.png).
 
-Hexon's icon is one hexagon with a hot pink glow fading into the dark, the way
-Phonon draws its mark, and at its centre a dark hexagon turned 30 degrees
-(flat-topped inside the pointed outer one). The script can also
-keep parts of Hex's original layer art, or draw Phonon's tilde instead of the
-centre hexagon; the current icon uses neither. Hex's white art, taken from
+Hexon's icon is one hot pink hexagon, deepening toward the bottom, with a
+dark hexagon at its centre turned 30 degrees (flat-topped inside the pointed
+outer one). The script can also keep parts of Hex's original layer art, or
+draw Phonon's tilde instead of the centre hexagon; the current icon uses
+neither. Hex's white art, taken from
 upstream's app/AppIcon.icon/Assets/Image.png, is the first argument and sets
 the canvas size. The current icon was made with:
 
   uv run --with pillow python -I hexon/icon/synth.py hex-art.png Image.png \
     "0:#000000,1:#000000" \
-    "0:#FF2D6B,0.25:#D8164F,0.47:#850A32,0.66:#360614,1:#1C040C" \
+    "0:#FF3D7A,0.5:#E8186A,1:#C0145A" \
     5000 800 "hex:0.34:#1F0811:#14050A:30"
 
 and the background in icon.json runs from #2A0A14 to #0C0306."""

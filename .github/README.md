@@ -25,8 +25,8 @@ makes them fit:
   Hex. No Phonon source code is copied in; the prompt is written from the
   model card and checked byte for byte against Phonon's published examples.
 
-The name is Hex + Phonon. The icon is Hex's hexagon drawn the way Phonon draws its
-mark: one shape, a hot glow fading into the dark.
+The name is Hex + Phonon. The icon is Hex's hexagon in hot pink, one shape
+with a turned hexagon at its heart.
 
 ## What Hexon adds to Hex
 
