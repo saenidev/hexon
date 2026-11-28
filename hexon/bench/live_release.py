@@ -139,10 +139,13 @@ def main():
         ms = [a["ms"] for a in answers.values()]
         ref = sum(len(clean(c["whisper"])) for c in items)
         err = sum(edits(clean(c["whisper"]), clean(answers[c["id"]]["text"])) for c in items if c["id"] in answers)
+        # The last word Whisper heard, missing from the answer's last three.
+        lost = sum(1 for c in items if c["id"] in answers and clean(c["whisper"])
+                   and clean(c["whisper"])[-1] not in clean(answers[c["id"]]["text"])[-3:])
         print(f"{name}: release to text median {statistics.median(ms):.0f} ms, p90 {q(ms, .9):.0f}; "
-              f"word errors vs Whisper {100 * err / max(1, ref):.1f}%")
+              f"word errors vs Whisper {100 * err / max(1, ref):.1f}%; last word lost {lost}/{len(answers)}")
     if len(results) == 2:
-        off, on = results["rounds-off"], results["rounds-on"]
+        off, on = results.values()
         for c in items:
             if c["id"] in off and c["id"] in on and clean(off[c["id"]]["text"]) != clean(on[c["id"]]["text"]):
                 print(f"  differs {c['id']}\n    off: {off[c['id']]['text'][:120]!r}\n    on:  {on[c['id']]['text'][:120]!r}")
