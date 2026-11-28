@@ -11,7 +11,7 @@ Usage: try-rounds.py            (the room must be quiet; it speaks aloud)
 """
 import json, os, subprocess, sys, time
 
-HEX = "/Applications/Hex.app/Contents/MacOS/hex"
+HEX = "/Applications/Hexon.app/Contents/MacOS/hex"
 SWITCH = os.path.expanduser("~/Library/Application Support/hex/fork-rounds")
 SENTENCES = [
     "Um, so I think we should, uh, rerun the tests tonight.",

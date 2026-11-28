@@ -9,7 +9,7 @@ Usage: compare-gain.py
 """
 import array, glob, json, math, os, re, statistics, subprocess, tempfile, wave
 
-HEX = "/Applications/Hex.app/Contents/MacOS/hex"
+HEX = "/Applications/Hexon.app/Contents/MacOS/hex"
 CORPUS = os.path.expanduser("~/Library/Application Support/Phonon/Corpus")
 CACHE = os.path.expanduser("~/Library/Application Support/hex-fork/compare-phonon.json")
 FILLERS = {"um", "uh", "uhm", "umm", "er", "hmm", "mm"}

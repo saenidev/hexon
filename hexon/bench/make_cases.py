@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes fork/bench/cases.json, the fork's held-out refiner benchmark.
+"""Writes hexon/bench/cases.json, the fork's held-out refiner benchmark.
 
 Each case: what the speech model heard (`raw`), what a voice should say for
 the audio benchmark (`spoken`, default `raw`), the writing mode, optional

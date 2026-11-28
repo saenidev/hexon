@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.saeni.hex-fork-update</string>
+  <string>com.saeni.hexon-update</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
-    <string>/Users/saeni/projects/hex/fork/update.sh</string>
+    <string>/Users/saeni/projects/hexon/hexon/update.sh</string>
   </array>
   <key>StartCalendarInterval</key>
   <dict>
@@ -19,6 +19,6 @@
   <key>ProcessType</key>
   <string>Background</string>
   <key>StandardErrorPath</key>
-  <string>/Users/saeni/Library/Logs/hex-fork-update.log</string>
+  <string>/Users/saeni/Library/Logs/hexon-update.log</string>
 </dict>
 </plist>

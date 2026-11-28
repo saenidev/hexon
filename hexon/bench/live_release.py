@@ -13,8 +13,8 @@ and the owner's edits. With --rounds both settings run, off then on, and the
 clips where rounds change the words are listed.
 
 Run with a Python that has sounddevice and numpy, e.g.
-  ~/.local/share/uv/tools/mlx-audio/bin/python fork/bench/live_release.py --rounds
-Needs Hex Test.app running (fork/bench/README or fork/README "Test it").
+  ~/.local/share/uv/tools/mlx-audio/bin/python hexon/bench/live_release.py --rounds
+Needs Hex Test.app running (hexon/bench/README or hexon/README "Test it").
 """
 import argparse, glob, json, os, statistics, subprocess, sys, time, wave
 

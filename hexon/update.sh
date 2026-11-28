@@ -1,8 +1,8 @@
 #!/bin/sh
-# Keep this fork current without anyone doing anything: merge upstream's
+# Keep Hexon current without anyone doing anything: merge upstream Hex's
 # newest release into the fork, build and sign it, install it, test the
 # installed app from the outside, and go back to the previous app if the test
-# fails. launchd runs this daily (fork/com.saeni.hex-fork-update.plist).
+# fails. launchd runs this daily (hexon/com.saeni.hexon-update.plist).
 #
 # It follows upstream's release tags (v3.5.0, ...), not its dev branch, which
 # moves about thirty commits a day.
@@ -19,9 +19,9 @@ set -u
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export PATH
-log="$HOME/Library/Logs/hex-fork-update.log"
+log="$HOME/Library/Logs/hexon-update.log"
 state="$HOME/Library/Application Support/hex-fork"
-installed=/Applications/Hex.app
+installed=/Applications/Hexon.app
 hex="$installed/Contents/MacOS/hex"
 force=${1:-}
 
@@ -44,8 +44,8 @@ fi
 trap 'rmdir "$state/lock" 2>/dev/null' EXIT
 
 branch=$(git rev-parse --abbrev-ref HEAD)
-[ "$branch" = phonon-refiner ] || stop "The checkout is on $branch, not phonon-refiner. Nothing was changed."
-[ -z "$(git status --porcelain)" ] || stop "The fork has uncommitted changes, so no update was tried."
+[ "$branch" = main ] || stop "The checkout is on $branch, not main. Nothing was changed."
+[ -z "$(git status --porcelain)" ] || stop "Hexon has uncommitted changes, so no update was tried."
 
 git fetch --quiet --tags upstream >>"$log" 2>&1 || { say "fetch failed (offline?); leaving"; exit 0; }
 tag=$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
@@ -56,7 +56,7 @@ if git merge-base --is-ancestor "$tag" HEAD && [ "$force" != --force ]; then
   exit 0
 fi
 
-# Never restart Hex under a recording.
+# Never restart Hexon under a recording.
 busy() {
   "$hex" status --json 2>/dev/null | python3 -I -c '
 import json, sys
@@ -65,7 +65,7 @@ idle = s["capture"]["state"] == "idle" and not s["capture"]["pending_jobs"] and 
 sys.exit(1 if idle else 0)'
 }
 if [ -x "$hex" ] && pgrep -f "$hex" >/dev/null 2>&1 && busy; then
-  say "Hex is recording; will try again next run"
+  say "Hexon is recording; will try again next run"
   exit 0
 fi
 
@@ -75,7 +75,7 @@ if ! git merge-base --is-ancestor "$tag" HEAD; then
   if ! git merge --no-edit "$tag" >>"$log" 2>&1; then
     files=$(git diff --name-only --diff-filter=U | tr '\n' ' ')
     git merge --abort >>"$log" 2>&1
-    stop "Hex $tag conflicts with the fork in: $files. Ask Claude to merge it (say: merge the Hex fork with upstream)."
+    stop "Hex $tag conflicts with Hexon in: $files. Ask Claude to merge it (say: merge upstream Hex into Hexon)."
   fi
 fi
 
@@ -84,9 +84,9 @@ rm -rf "$state/previous.app"
 [ -d "$installed" ] && /usr/bin/ditto "$installed" "$state/previous.app"
 
 say "building and installing"
-if ! "$root/fork/install.sh" >>"$log" 2>&1; then
+if ! "$root/hexon/install.sh" >>"$log" 2>&1; then
   git reset --quiet --hard "$before"
-  stop "Hex $tag did not build with the fork's changes. The installed app is unchanged."
+  stop "Hex $tag did not build with Hexon's changes. The installed app is unchanged."
 fi
 
 # Test the installed app from the outside: spoken audio in, pasted text out.
@@ -95,10 +95,12 @@ sleep 8
 lab_was_on=$("$hex" settings get labs.api_processing 2>/dev/null | grep -c true)
 "$hex" labs on api-processing >/dev/null 2>&1
 sleep 8
-if python3 -I "$root/fork/e2e-refiner.py" "$HOME/Library/Application Support/hex" >>"$log" 2>&1; then
+if python3 -I "$root/hexon/e2e-refiner.py" "$HOME/Library/Application Support/hex" >>"$log" 2>&1; then
   [ "$lab_was_on" -gt 0 ] || "$hex" labs off api-processing >/dev/null 2>&1
   say "installed and tested $(git describe --tags --always)"
-  notify "Hex was updated to $tag with the fork's changes."
+  # Publish the tested merge; a push that fails (offline) waits for the next run.
+  git push --quiet origin main >>"$log" 2>&1 || say "push to origin failed"
+  notify "Hexon now includes Hex $tag."
   exit 0
 fi
 

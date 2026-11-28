@@ -16,7 +16,7 @@ Usage: run_text.py [--hex BINARY] [--sets fork,phonon] [--only CATEGORY,...]
                    [--out results.json] [--reuse earlier.json] SYSTEM...
 With --reuse, a system written =name takes
 their answers from the earlier file instead of running again.
-Answers are written to the --out file (default fork/bench/results/text-<time>.json)
+Answers are written to the --out file (default hexon/bench/results/text-<time>.json)
 and a table per category is printed.
 """
 import argparse, json, os, statistics, subprocess, sys, time

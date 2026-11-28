@@ -1,5 +1,5 @@
 {
- "about": "Writes fork/bench/cases.json, the fork's held-out refiner benchmark.\n\nEach case: what the speech model heard (`raw`), what a voice should say for\nthe audio benchmark (`spoken`, default `raw`), the writing mode, optional\nvocabulary, screen text and text before the cursor, and every acceptable\nintended text. The intended texts were written before any system's output was\nseen. `vocabulary: \"owner\"` means the owner's saved Hex vocabulary.",
+ "about": "Writes hexon/bench/cases.json, the fork's held-out refiner benchmark.\n\nEach case: what the speech model heard (`raw`), what a voice should say for\nthe audio benchmark (`spoken`, default `raw`), the writing mode, optional\nvocabulary, screen text and text before the cursor, and every acceptable\nintended text. The intended texts were written before any system's output was\nseen. `vocabulary: \"owner\"` means the owner's saved Hex vocabulary.",
  "cases": [
   {
    "id": "filler-01",

@@ -12,7 +12,7 @@ The configuration "base" (no extra args) always runs first.
 """
 import glob, json, os, shlex, socket, statistics, subprocess, sys, time, urllib.request
 
-HEX = "/Applications/Hex.app/Contents/MacOS/hex"
+HEX = "/Applications/Hexon.app/Contents/MacOS/hex"
 SUPPORT = os.path.expanduser("~/Library/Application Support/hex")
 MODEL = os.path.join(SUPPORT, "models/phonon-refiner/phonon-refiner-1.7b-Q4_K_S-e4.gguf")
 DRAFT = (glob.glob(os.path.expanduser(

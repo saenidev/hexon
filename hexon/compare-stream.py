@@ -11,7 +11,7 @@ Usage: compare-stream.py [--show]    --show prints the differing words
 """
 import datetime, difflib, json, os, re, subprocess, sys
 
-HEX = "/Applications/Hex.app/Contents/MacOS/hex"
+HEX = "/Applications/Hexon.app/Contents/MacOS/hex"
 SUPPORT = os.path.expanduser("~/Library/Application Support/hex")
 show = "--show" in sys.argv
 

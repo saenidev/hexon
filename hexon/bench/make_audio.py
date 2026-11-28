@@ -5,7 +5,7 @@ British, Indian and Australian English. 16 kHz mono WAVs go to
 ~/Library/Application Support/hex-fork/bench-audio/<voice>/<case>.wav.
 
 Run with the Python that has mlx-audio:
-  ~/.local/share/uv/tools/mlx-audio/bin/python fork/bench/make_audio.py
+  ~/.local/share/uv/tools/mlx-audio/bin/python hexon/bench/make_audio.py
 """
 import json, os, subprocess, sys, tempfile, wave
 

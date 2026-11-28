@@ -14,7 +14,7 @@ Results are cached in ~/Library/Application Support/hex-fork/compare-phonon.json
 """
 import glob, json, os, re, subprocess, sys, tempfile
 
-HEX = "/Applications/Hex.app/Contents/MacOS/hex"
+HEX = "/Applications/Hexon.app/Contents/MacOS/hex"
 CORPUS = os.path.expanduser("~/Library/Application Support/Phonon/Corpus")
 CACHE = os.path.expanduser("~/Library/Application Support/hex-fork/compare-phonon.json")
 REFEREE = "mlx-community/whisper-large-v3-turbo"

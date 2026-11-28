@@ -1,7 +1,11 @@
-# This fork: Hex with Phonon's correction model inside
+# Hexon: how it works and how it was measured
 
-Branch `phonon-refiner` of `anomalyco/hex` (remote `upstream`). It adds one
-rewrite engine: Phonon's refiner model (`Infatoshi/phonon-refiner-1.7b`, a
+The overview is in [`.github/README.md`](../.github/README.md). This file is the
+engineering record: what Hexon changes in Hex, why it is fast, and every
+benchmark behind the claims.
+
+Hexon is branch `main` of `saenidev/hexon` (remote `origin`), on top of
+`anomalyco/hex` (remote `upstream`). It adds one rewrite engine: Phonon's refiner model (`Infatoshi/phonon-refiner-1.7b`, a
 fine-tuned LFM3-1.7B), run on this Mac by a `llama-server` that Hex starts,
 keeps loaded, and stops when Hex ends. Since 2026-11-27 it runs refiner
 revision `2a2f6ef` (Phonon 1.1, `en_v6_avg`), with that revision's prompt.
@@ -16,9 +20,9 @@ revision `2a2f6ef` (Phonon 1.1, `en_v6_avg`), with that revision's prompt.
    written from its model card: instruction, mode line, vocabulary, the
    screen's first 350 words (`On screen:`), the last 40 words before the
    cursor (`Before cursor:`), and the transcript through the join rule.
-   `fork/bench/check_prompt.py` checks it byte for byte against the 28
+   `hexon/bench/check_prompt.py` checks it byte for byte against the 28
    prompts Phonon publishes for this revision.
-3. `src/dictation/refiner/after/`: this fork's own passes over the model's
+3. `src/dictation/refiner/after/`: Hexon's own passes over the model's
    answer, each from a failure measured on the benchmarks below:
    - `kept.rs`: up to three spoken words the model only deleted come back,
      unless they were fillers ("um", a filler "like"), a repeat, part of a
@@ -69,7 +73,7 @@ revision `2a2f6ef` (Phonon 1.1, `en_v6_avg`), with that revision's prompt.
 
 ## Benchmarks
 
-`fork/bench/` (results in `fork/bench/results/`). Every system gets the same
+`hexon/bench/` (results in `hexon/bench/results/`). Every system gets the same
 input; answers are scored against intended texts: strict (same text), loose
 (same words, ignoring case and punctuation), and word errors.
 
@@ -92,14 +96,14 @@ MLX fallback on this Mac):
 | | text: strict / loose / word errors | spoken (298 clips) | owner's edits, word errors | correction ms (median) |
 | --- | --- | --- | --- | --- |
 | no rewrite | 24% / 38% / 36.1% | 32% / 55% / 19.5% | 13.6% | 0 |
-| fork before (refiner 1.0.1) | 69% / 75% / 10.5% | 62% / 74% / 8.9% | 10.5% | 76 |
+| previous Hexon (refiner 1.0.1) | 69% / 75% / 10.5% | 62% / 74% / 8.9% | 10.5% | 76 |
 | Phonon 1.1 (number pass on) | 72% / 82% / 6.1% | 67% / 75% / 8.0% | 12.1% | 101 |
-| **this fork (refiner 1.1)** | **82% / 90% / 2.2%** | **76% / 87% / 3.0%** | 10.8% | **76** |
+| **Hexon (refiner 1.1)** | **82% / 90% / 2.2%** | **76% / 87% / 3.0%** | 10.8% | **76** |
 
-On the owner's edited dictations the fork and its 1.0.1 predecessor are
+On the owner's edited dictations Hexon and its 1.0.1 predecessor are
 level (5 clips better, 6 worse, 63 the same). Against Whisper on 185 of the
-owner's dictations the fork has the fewest word errors of any rewrite (9.3%;
-Phonon 11.9%, the fork before 10.3%). Hex's speech model hears better than
+owner's dictations Hexon has the fewest word errors of any rewrite (9.3%;
+Phonon 11.9%, the previous Hexon 10.3%). Hex's speech model hears better than
 Phonon's (55% against 48% of spoken clips word-perfect before any rewrite).
 
 Release latency, live (`live_release.py`): the owner's recordings played in
@@ -110,12 +114,12 @@ Same 80 recordings for all three (Phonon through its own streaming protocol,
 
 | | release to text (median / p90) | word errors vs Whisper | vs the owner's edits |
 | --- | --- | --- | --- |
-| this fork, rounds off | 442 / 512 ms | 8.0% | 8.6% |
-| this fork, rounds on | 158 / 284 ms | 7.8% | 8.3% |
+| Hexon, rounds off | 442 / 512 ms | 8.0% | 8.6% |
+| Hexon, rounds on | 158 / 284 ms | 7.8% | 8.3% |
 | Phonon 1.1 | 37 / 115 ms | 9.9% | 13.0% |
 
 Phonon is faster because it keeps no audio after the release and its speech
-model streams incrementally; this fork keeps a tail (40 ms after a quiet
+model streams incrementally; Hexon keeps a tail (40 ms after a quiet
 release, else 200 ms) so a word still sounding at the release is not lost.
 With rounds on, 36 of 80 releases had everything ready (5 to 13 ms after the
 tail); the rest waited for the round of the pause just before the release.
@@ -127,7 +131,7 @@ ends, the last word still sounding; same 80 recordings):
 
 | | release to text (median) | word errors vs Whisper | last word lost |
 | --- | --- | --- | --- |
-| this fork, 200 ms tail (rounds off) | 611 ms | 7.7% | 11 / 80 |
+| Hexon, 200 ms tail (rounds off) | 611 ms | 7.7% | 11 / 80 |
 | Phonon 1.1, no tail | 73 ms | 10.1% | 14 / 80 |
 
 A shorter tail and earlier rounds were tried and dropped: earlier rounds kept
@@ -135,8 +139,8 @@ the speech engine busy enough that releases waited for them (340 ms median),
 and the shorter tail lost one more last word than the 200 ms one.
 
 On the 91 dictations the owner made with Phonon 1.1 itself on 2026-11-27
-(`run_corpus.py --since "2026-11-27 17:40"`), against Whisper: this fork 10.7%
-word errors, the fork before 11.7%, Phonon's engine run again 13.1%, and what
+(`run_corpus.py --since "2026-11-27 17:40"`), against Whisper: Hexon 10.7%
+word errors, the previous Hexon 11.7%, Phonon's engine run again 13.1%, and what
 Phonon actually pasted at the time (with its live screen context) 13.7%.
 
 The owner chose accuracy over release latency on 2026-11-27 (paraphrased from
@@ -144,10 +148,10 @@ the choice "Keep accuracy" between keeping the tail, trying Hex's streaming
 recognizer, and dropping the tail).
 
 On the owner's edited dictations, split by what the edit was: where the owner
-corrected words (24), this fork and the fork before are level at 17.4%
-(Phonon 20.6%); where only style changed (32), this fork is ahead, 4.9%
+corrected words (24), Hexon and the previous Hexon are level at 17.4%
+(Phonon 20.6%); where only style changed (32), Hexon is ahead, 4.9%
 against 5.2%. Where the owner accepted Phonon's pasted text unchanged (25),
-the reference is the 1.0.1 model's own wording, and the fork before, which
+the reference is the 1.0.1 model's own wording, and the previous Hexon, which
 runs that model, is closer to it: 10.0% against 11.6%, from three clips. The
 owner accepted this as a tie on intent on 2026-11-27 (paraphrased from the
 choice "Accept, it's done" over tuning rules to those clips).
@@ -169,17 +173,17 @@ after 100 ms of quiet keeps a 40 ms tail instead of 200 ms, but only when the
 40 ms are quiet too.
 
 On while the file `fork-rounds` exists in `~/Library/Application
-Support/hex/`; remove the file to turn it off. `fork/bench/live_release.py
---rounds` compares off and on silently through BlackHole; `fork/try-rounds.py`
+Support/hex/`; remove the file to turn it off. `hexon/bench/live_release.py
+--rounds` compares off and on silently through BlackHole; `hexon/try-rounds.py`
 does it through the real microphone (it speaks aloud).
 
 ## Updates
 
-`fork/update.sh` merges upstream's newest release tag into this branch,
+`hexon/update.sh` merges upstream's newest release tag into this branch,
 builds, signs and installs it, tests the installed app with
-`fork/e2e-refiner.py`, and restores the previous app when the test fails. The
-launchd job `com.saeni.hex-fork-update` runs it daily at 04:30; its log is
-`~/Library/Logs/hex-fork-update.log`. A merge conflict or a failed build
+`hexon/e2e-refiner.py`, and restores the previous app when the test fails. The
+launchd job `com.saeni.hexon-update` runs it daily at 04:30; its log is
+`~/Library/Logs/hexon-update.log`. A merge conflict or a failed build
 changes nothing and posts a notification. Hex's own updater is off in this
 build (`HEX_LOCAL_BUILD=1`).
 
@@ -187,7 +191,7 @@ Phonon's refiner is not followed automatically: a new revision means a new
 prompt check (`check_prompt.py` against the new revision's fixtures), a new
 `MODEL_REVISION` and `MODEL_FOLDER`, and the benchmarks again.
 
-`fork/install.sh` builds, signs with the keychain certificate "Hex Local
+`hexon/install.sh` builds, signs with the keychain certificate "Hex Local
 Build" (so macOS keeps the app's permissions across rebuilds), and installs.
 
 ## Use it
@@ -214,20 +218,20 @@ else `minimal`).
 
 ## Test it
 
-`fork/e2e-refiner.py` speaks sample sentences, sends them to a running Hex's
+`hexon/e2e-refiner.py` speaks sample sentences, sends them to a running Hex's
 local API, and prints heard text beside pasted text. It needs Labs › Process
 API transcripts on. For a build that sits beside the installed Hex:
 
 ```sh
 HEX_TEST_BUILD=1 cargo build --locked --release
 ./target/release/hex app --hidden      # data in ~/Library/Application Support/hex-test
-python3 fork/e2e-refiner.py
+python3 hexon/e2e-refiner.py
 ./target/release/hex quit
 ```
 
 ## Licences
 
-Hex is MIT. The refiner code here is written for this fork from the model
+Hex is MIT. The refiner code here is written for Hexon from the model
 card's published prompt format and from measured failures; Phonon itself is
 GPL-3 and none of its source is copied in. The benchmarks read Phonon's
 published fixtures in place from a Phonon checkout and never copy them in.

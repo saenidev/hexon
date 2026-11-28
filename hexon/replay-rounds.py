@@ -8,7 +8,7 @@ Usage: replay-rounds.py [N]     N clips (default 16); it plays aloud.
 """
 import glob, json, os, re, subprocess, sys, time
 
-HEX = "/Applications/Hex.app/Contents/MacOS/hex"
+HEX = "/Applications/Hexon.app/Contents/MacOS/hex"
 SUPPORT = os.path.expanduser("~/Library/Application Support/hex")
 SWITCH = os.path.join(SUPPORT, "fork-rounds")
 CORPUS = os.path.expanduser("~/Library/Application Support/Phonon/Corpus")
