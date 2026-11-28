@@ -36,13 +36,28 @@ From Phonon:
 - the refiner, a 1.7B model trained on 77k transcripts rewritten into what the speaker meant
 - a writing mode picked from the app you dictate into: prompt in AI assistants, terminals and editors; casual in chat; formal in email; minimal elsewhere
 
-Hexon's own:
+Hexon's own: the engine that runs Phonon's model inside Hex, and most of the
+pipeline below.
 
-- the refiner reads names on screen and the words before your cursor, so they come out spelled right
-- fixes after the model, each from a measured failure: spoken numbers and money in digits, "new paragraph" and spoken lists as layout, a dropped "Okay," put back, restarted phrases dropped once
-- Finish while you pause: at each pause the refiner corrects what you've said so far, so letting go of the key has little left to do
-- a Phonon's refiner card in Output: model status, writing mode, and the switches above
-- its own look: the pink accent and plum surfaces, and every animation about 1.6 times faster
+## The pipeline
+
+One dictation, start to finish. **Bold** is what Hexon added.
+
+| | What happens | From |
+| --- | --- | --- |
+| 1. Key down | Hex starts recording. **Hexon reads the front window's text (ScreenCaptureKit and Vision, on device) and the words before your cursor.** | Hex, **Hexon** |
+| 2. You talk | Parakeet transcribes. **The screen and cursor text go into the refiner while you're still talking (a release then reads 21 tokens instead of 378: 83 ms instead of 277 ms). At each pause, Finish while you pause transcribes and corrects everything so far, so the answer is ready before you let go.** | Hex, **Hexon** |
+| 3. Key up | **Hexon wakes the refiner (an idle model answers two to five times slower) while it keeps 40–200 ms of audio after the release, so a word still sounding isn't lost; when nothing new came in, the pause's answer is used as is.** | **Hexon** |
+| 4. The refiner | Phonon's 1.7B model rewrites the transcript in a writing mode picked from the app. **Hexon runs it in a `llama-server` it starts, keeps warm and stops; uses Phonon's draft model for about twice the speed; keeps each writing mode's fixed prompt loaded; writes Phonon 1.1's prompt byte for byte (checked against Phonon's 28 published prompts); and guards against runaway answers.** | Phonon, **Hexon** |
+| 5. After the model | **Fixes for failures the benchmarks found: spoken phone numbers and money become digits; "new paragraph", bullets and spoken steps become layout; an email's greeting and sign-off get their own lines; a dropped "Okay," or "Yeah," comes back; a restarted phrase loses its first copy; up to three words the model deleted for no reason are put back.** | **Hexon** |
+| 6. Output steps | Your word replacements and transformations, per app. **Hexon adds two built-ins: lowercase sentence starts, and no final period (keeps ? and !).** | Hex, **Hexon** |
+| 7. Paste | The text lands at your cursor. | Hex |
+
+Around the pipeline, also Hexon's:
+
+- **benchmarks** (`hexon/bench/`): 149 cases written before any output was seen, the same cases spoken by ten voices, and real dictations scored against Whisper and against the speaker's own edits, run on Hex alone, Phonon and Hexon alike
+- **a nightly update** that merges each Hex release, tests a spoken dictation through the installed app, and rolls back if it fails
+- **the window**: a Phonon's refiner card in Output (model status, writing mode, Finish while you pause), Hexon's name and icon, the pink accent and plum surfaces, and every animation about 1.6 times faster
 
 <img src="assets/hexon-refiner.png" width="600" alt="Hexon's Output pane: Phonon's refiner card with the model ready, the writing mode following the app, and Finish while you pause on">
 
