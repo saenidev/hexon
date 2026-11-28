@@ -2,117 +2,105 @@
 
 <h1 align="center">Hexon</h1>
 
-<p align="center">Hold a key, talk, let go: the cleaned-up text appears at your cursor. All on your Mac.</p>
+<p align="center">Local voice dictation for Mac. Hold a key, speak, and it pastes what you meant.</p>
 
----
+Hexon is a combination of two open-source dictation apps:
+[Hex](https://github.com/anomalyco/hex) and
+[Phonon](https://github.com/Infatoshi/phonon). Hex is the app: the
+shortcut, the speech models, history, per-app output steps, meetings. Phonon
+contributes its correction model, the
+[Phonon refiner](https://huggingface.co/Infatoshi/phonon-refiner-1.7b), which
+turns what you said into what you meant to type. Hexon runs that model inside
+Hex, on your Mac, and adds the fixes and speed-ups around it. The name is
+Hex + Phonon.
 
-Local dictation is a commodity now. Parakeet hears you better than most
-people type, it runs on a laptop, and a dozen apps wrap it. What still
-differs is what happens between the words you said and the text that lands:
-the "um"s, the restarts, the "four one five, eight six seven…" that should
-have been a phone number, the email that should have had a greeting on its
-own line.
+## How it works
 
-Hexon is two good open projects joined into one app, plus the part that
-makes them fit:
+- hold the shortcut, speak, then let go
+- Parakeet (through Hex) transcribes on your Mac
+- Phonon's refiner rewrites the transcript: fillers and false starts gone, misheard names fixed, only the final version kept when you correct yourself
+- Hexon's own fixes run after the model, and the text lands at your cursor
+- nothing leaves your machine
 
-- **[Hex](https://github.com/anomalyco/hex)** (MIT) is the app: the shortcut,
-  the speech models, history, per-app output steps, vocabulary, the local
-  API. Hexon is built on it and follows its releases.
-- **[Phonon](https://github.com/Infatoshi/phonon)** (GPL-3) trained a small
-  model, [`phonon-refiner-1.7b`](https://huggingface.co/Infatoshi/phonon-refiner-1.7b),
-  that turns what you said into what you meant. Hexon runs that model inside
-  Hex. No Phonon source code is copied in; the prompt is written from the
-  model card and checked byte for byte against Phonon's published examples.
+## What it does
 
-The name is Hex + Phonon. The icon is Hex's hexagon in hot pink, one shape
-with a turned hexagon at its heart.
+From Hex:
 
-## What Hexon adds to Hex
+- hold or tap a shortcut to dictate, in any app
+- History, Vocabulary, word replacements and output steps per app or website
+- Meetings records a call and writes the transcript; Annotate records the screen while you draw and talk
+- a dozen speech models to choose from, and an authenticated local API and CLI
 
-- **The refiner, on your machine.** A `llama-server` that Hexon starts, keeps
-  warm and stops, with Phonon's draft model for about twice the speed on long
-  text. It picks a writing mode from the app in front: prompt-style for
-  terminals, editors and AI assistants, casual for personal chat, formal for
-  work chat and email.
-- **Context.** The front window's text (read on-device with Vision) and the
-  words before your cursor go into the refiner, so names on screen come out
-  spelled right. They're read while you're still talking, so they cost
-  almost nothing at release.
-- **Passes after the model,** each written from a measured failure: spoken
-  phone numbers and money become digits, "new paragraph" and spoken lists
-  become layout, a dropped "Okay," or "Yeah," comes back, a restarted phrase
-  loses its first copy, and words the model deleted for no reason are put
-  back.
-- **Rounds.** When you pause, Hexon transcribes and refines what you've said
-  so far, so letting go of the key usually has little left to do.
-- **Its own look.** The Hexon name and a hot pink accent across the app,
-  applied as one thin layer (`src/hexon_brand.rs`) where Hex already routes
-  its text and colours, so Hex's own code stays as upstream wrote it.
-- **It keeps itself current.** A nightly job merges Hex's newest release,
-  builds, installs, dictates a test sentence through the installed app, and
-  rolls back if the test fails.
+From Phonon:
+
+- the refiner, a 1.7B model trained on 77k transcripts rewritten into what the speaker meant
+- a writing mode picked from the app you dictate into: prompt in AI assistants, terminals and editors; casual in chat; formal in email; minimal elsewhere
+
+Hexon's own:
+
+- the refiner reads names on screen and the words before your cursor, so they come out spelled right
+- fixes after the model, each from a measured failure: spoken numbers and money in digits, "new paragraph" and spoken lists as layout, a dropped "Okay," put back, restarted phrases dropped once
+- Finish while you pause: at each pause the refiner corrects what you've said so far, so letting go of the key has little left to do
+- a Phonon's refiner card in Output: model status, writing mode, and the switches above
+- its own look: the pink accent and plum surfaces, and every animation about 1.6 times faster
+
+<img src="assets/hexon-refiner.png" width="600" alt="Hexon's Output pane: Phonon's refiner card with the model ready, the writing mode following the app, and Finish while you pause on">
 
 ## How it compares
 
-Measured on an M1 Max on 2026-11-27. Full method and every number:
-[`hexon/README.md`](../hexon/README.md).
+Measured on an M1 Max on 2026-11-27; full method in [`hexon/README.md`](../hexon/README.md).
 
-| | text exactly right | spoken clips exactly right | word errors (spoken) |
+| | text exactly right | spoken clips, word errors | key-up to text |
 | --- | --- | --- | --- |
-| Hex, no rewrite | 24% | 32% | 19.5% |
-| Phonon 1.1 | 72% | 67% | 8.0% |
-| **Hexon** | **82%** | **76%** | **3.0%** |
+| Hex, no rewrite | 24% | 19.5% | — |
+| Phonon 1.1 | 72% | 8.0% | 37 ms |
+| **Hexon** | **82%** | **3.0%** | 158 ms |
 
-149 cases written before any system's output was seen, plus the same cases
-spoken by ten voices (298 clips). On real dictations scored against Whisper
-large-v3-turbo, Hexon had 10.7% word errors and what Phonon pasted had
-13.7%.
+Phonon is faster at the release: it stops listening the moment you let go.
+Hexon keeps listening for up to 200 ms after, so a word still sounding isn't cut off.
 
-Phonon is faster at the release (37 ms median against Hexon's 158 ms). It
-keeps no audio after you let go. Hexon keeps a short tail so a word still
-sounding at the release isn't cut off, and that's on purpose.
+## Install
 
-## Install (macOS, Apple silicon)
-
-Hexon builds from source for now.
+Apple silicon, built from source:
 
 ```sh
 git clone https://github.com/saenidev/hexon && cd hexon
 brew install llama.cpp
-# the refiner model, revision 2a2f6ef (Phonon 1.1):
 uvx --from huggingface_hub hf download Infatoshi/phonon-refiner-1.7b \
   --revision 2a2f6ef99da599e7db244905faf7da77ce3755d1 \
   phonon-refiner-1.7b-Q4_K_S-e4.gguf phonon-refiner-1.7b-dflash2-drafter.gguf
+./hexon/install.sh
 ```
 
-`hexon/install.sh` builds Hex's app under the name Hexon, signs it with a
-code-signing certificate named "Hex Local Build" in your login keychain (a
-self-signed one from Keychain Access works; a stable identity keeps macOS's
-microphone and accessibility grants across rebuilds), and installs
-`/Applications/Hexon.app`. Then turn the refiner on:
+`install.sh` signs the app with a code-signing certificate named "Hex Local
+Build" in your login keychain (a self-signed one from Keychain Access works) and
+installs `/Applications/Hexon.app`. Then have every dictation go through the
+refiner:
 
 ```sh
 /Applications/Hexon.app/Contents/MacOS/hex settings set dictation_processing.default_mode \
   '{"name":"Global","post_processing":{"enabled":true,"model":"local/phonon-refiner","deadline_seconds":10}}'
 ```
 
-Hexon keeps Hex's bundle ID, `hex` command and data folder, so it replaces
-an installed Hex and keeps its settings, history and models. Don't run both.
+Hexon keeps Hex's bundle ID, `hex` command and data folder, so it takes over an
+installed Hex with its settings and history. Don't run both.
 
-## Repository layout
+## Staying current
 
-The tree is Hex's, with Hexon's changes on top. The refiner lives in
-`src/dictation/refiner*`, rounds in `src/dictation/rounds.rs`, and Hexon's
-own scripts, benchmarks and notes in [`hexon/`](../hexon/). Hex's own README
-is [`README.md`](../README.md) at the root, kept as upstream wrote it.
+`hexon/update.sh` merges each new Hex release, builds, installs, tests a
+spoken dictation through the installed app, and puts the previous version back
+if the test fails. Hexon's changes live in their own files
+(`src/dictation/refiner*`, `src/rune_ui/hexon/`, `src/hexon_brand.rs`) so those
+merges stay clean. Hex's own README is [`README.md`](../README.md) at the root.
 
-## Credits and licences
+## Licence
 
-- Hex: Christopher (Kit) Langton and contributors, [MIT](../LICENSE). Hexon's changes are
-  MIT too.
-- Phonon and its refiner model: [Infatoshi](https://github.com/Infatoshi).
-  The model weights are under their own licence (LFM 1.0, from Liquid AI's
-  base model). Hexon downloads nothing on your behalf and redistributes no
-  weights.
-- Speech models: NVIDIA's Parakeet by default, through Hex.
+Hexon is MIT, as Hex is ([LICENSE](../LICENSE)). Phonon's source is GPL-3.0 and
+none of it is copied in: Hexon's refiner code is written from the model card's
+prompt format and checked against Phonon's published examples. The refiner's
+weights are downloaded, not included, and keep their own licence: the LFM Open
+License v1.0, which allows commercial use only for organisations under $10M in
+annual revenue. Parakeet is CC-BY-4.0.
+
+Credits: Hex by Kit Langton and contributors; Phonon and its refiner by
+[Infatoshi](https://github.com/Infatoshi).
