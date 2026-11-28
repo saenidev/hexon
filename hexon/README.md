@@ -144,17 +144,6 @@ A shorter tail and earlier rounds were tried and dropped: earlier rounds kept
 the speech engine busy enough that releases waited for them (340 ms median),
 and the shorter tail lost one more last word than the 200 ms one.
 
-A quiet tail was tried and dropped on 2026-11-28: instead of the 200 ms
-tail, a release while talking ended at the first 60 ms of quiet after the
-release (no sooner than 40 ms). Same 80 recordings, rounds on, the quiet
-tail off and then on: the median release went from 376 to 356 ms (13 ms
-per clip at the median), word errors 8.0% against 7.9%, and the last word
-was lost in 9 clips against 8. The speech detector reads a soft last
-syllable as quiet: "honestly" came out "honest", and "Call of Duty clone"
-lost "clone". Most of a release's time is the transcription and the
-refiner, not the tail. (That day two other projects' llama-servers shared
-the GPU, so every time is about twice the 2026-11-27 figures above.)
-
 On the 91 dictations the owner made with Phonon 1.1 itself on 2026-11-27
 (`run_corpus.py --since "2026-11-27 17:40"`), against Whisper: Hexon 10.7%
 word errors, the previous Hexon 11.7%, Phonon's engine run again 13.1%, and what
