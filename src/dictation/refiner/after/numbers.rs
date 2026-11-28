@@ -236,15 +236,14 @@ fn cardinal(tokens: &[Token<'_>], from: usize) -> Option<(usize, u64)> {
 }
 
 fn grouped(value: u64) -> String {
-    let digits = value.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
+    // Groups of three from the right, joined left to right with commas.
+    let digits = value.to_string().into_bytes();
+    let groups: Vec<&str> = digits
+        .rchunks(3)
+        .rev()
+        .map(|group| std::str::from_utf8(group).unwrap_or_default())
+        .collect();
+    groups.join(",")
 }
 
 fn currency(word: &str) -> Option<&'static str> {

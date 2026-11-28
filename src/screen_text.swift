@@ -75,13 +75,13 @@ private func windowText(pid: Int32) async -> String? {
         let image = try await SCScreenshotManager.captureImage(
             contentFilter: filter, configuration: configuration)
         guard !Task.isCancelled else { return nil }
-        return recognize(image)
+        return readLines(in: image)
     } catch {
         return nil
     }
 }
 
-private func recognize(_ image: CGImage) -> String? {
+private func readLines(in image: CGImage) -> String? {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     // Language correction pulls names and identifiers toward dictionary

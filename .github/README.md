@@ -14,6 +14,21 @@ turns what you said into what you meant to type. Hexon runs that model inside
 Hex, on your Mac, and adds the fixes and speed-ups around it. The name is
 Hex + Phonon.
 
+## Why Hexon
+
+- **Against Hex:** Hex has no correction model of its own (its rewrite sends
+  text to an AI model through OpenCode). Hexon corrects on your Mac with a
+  model trained for it, using what's on screen and before your cursor: text
+  that comes out exactly right goes from 24% to 82%.
+- **Against Phonon:** more accurate on every test set (82% against 72%
+  exactly right, 3.0% against 8.0% word errors on spoken clips), from Hex's
+  better speech model, Hexon's fixes after the model, and not cutting off the
+  last word. And everything Hex has: per-app output steps, a dozen speech
+  models, Meetings, Annotate, the CLI and local API.
+- **What it gives up:** Phonon is faster at key-up (37 ms against 158 ms),
+  installs in one command, and has stats pages. Hexon builds from source.
+  The refiner is English only, in both.
+
 ## How it works
 
 - hold the shortcut, speak, then let go
@@ -110,12 +125,26 @@ merges stay clean. Hex's own README is [`README.md`](../README.md) at the root.
 
 ## Licence
 
-Hexon is MIT, as Hex is ([LICENSE](../LICENSE)). Phonon's source is GPL-3.0 and
-none of it is copied in: Hexon's refiner code is written from the model card's
-prompt format and checked against Phonon's published examples. The refiner's
-weights are downloaded, not included, and keep their own licence: the LFM Open
-License v1.0, which allows commercial use only for organisations under $10M in
-annual revenue. Parakeet is CC-BY-4.0.
+Hexon's code is MIT, like Hex's ([LICENSE](../LICENSE)).
+
+**Phonon's code (GPL-3.0) is not in Hexon.** Hexon only uses Phonon's model,
+and talks to it through `llama-server`. The refiner code was written from the
+model's own documentation: the model card's prompt format and join rule, and
+`phonon_refiner.json`'s writing-mode lines, which ship with the model under
+its licence, not with Phonon's source. A line-by-line comparison against
+Phonon's source finds no shared code beyond standard API calls, imports and
+the English number words. The benchmarks run Phonon.app as a separate program
+and read its published test cases from a Phonon checkout; nothing of it is
+copied in.
+
+**The refiner model** (and its draft model) is under the
+[LFM Open License v1.0](https://huggingface.co/Infatoshi/phonon-refiner-1.7b/blob/main/LICENSE),
+because it is fine-tuned from Liquid AI's LFM3-1.7B. Hexon doesn't include the
+weights: you download them from Hugging Face, so that licence applies to your
+copy, not to Hexon's code. It allows any use except commercial use by an
+organisation with $10M or more in annual revenue.
+Anyone who ships the weights with Hexon must include that licence and its
+NOTICE. Parakeet, Hex's speech model, is CC-BY-4.0.
 
 Credits: Hex by Kit Langton and contributors; Phonon and its refiner by
-[Infatoshi](https://github.com/Infatoshi).
+[Infatoshi](https://github.com/Infatoshi), built on Liquid AI's LFM3.
