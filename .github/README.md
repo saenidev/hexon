@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/hexon-icon.png" width="128" alt="Hexon icon: a hot pink hexagon with a dark hexagon at its centre"></p>
+<p align="center"><img src="assets/hexon-icon.png" width="128" alt="Hexon icon: a hot pink hexagon with a dark, turned hexagon at its centre"></p>
 
 <h1 align="center">Hexon</h1>
 
