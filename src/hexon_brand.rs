@@ -79,6 +79,12 @@ pub(crate) fn kit(dark: bool) -> &'static Kit {
         c.icon_accent = colour(text);
         c.bg_accent = colour("#E8186A");
         c.border_focus = colour(focus);
+        // Hex's blue "info" role (the AI tag, accent badges) in the same pink.
+        let pink = colour(text);
+        c.info.fg = pink;
+        c.info.icon = pink;
+        c.info.bg = c.bg_base.mix(pink, 0.14);
+        c.info.border = c.bg_base.mix(pink, 0.4);
         kit
     })
 }

@@ -55,6 +55,12 @@ revision `2a2f6ef` (Phonon 1.1, `en_v6_avg`), with that revision's prompt.
    use.
 9. `src/dictation/refiner/bench.rs`: `hex dev refine`, the refiner as a JSONL
    filter, for the benchmarks.
+10. `src/hexon_brand.rs` (new): the name and the colours. English UI text
+    passing through `tr()` and `menu_label()` says Hexon where Hex's says Hex
+    (as a word only, so "Hexagon" and the `hex` command stay), and
+    `Paint::new` gets the OpenCode kit with a pink accent and info role.
+    Tests see Hex's own strings and colours. `app/AppIcon.icon` is Hexon's
+    icon, drawn by `hexon/icon/synth.py`.
 
 ## Why it is fast
 

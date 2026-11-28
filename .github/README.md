@@ -46,6 +46,9 @@ with a turned hexagon at its heart.
   back.
 - **Rounds.** When you pause, Hexon transcribes and refines what you've said
   so far, so letting go of the key usually has little left to do.
+- **Its own look.** The Hexon name and a hot pink accent across the app,
+  applied as one thin layer (`src/hexon_brand.rs`) where Hex already routes
+  its text and colours, so Hex's own code stays as upstream wrote it.
 - **It keeps itself current.** A nightly job merges Hex's newest release,
   builds, installs, dictates a test sentence through the installed app, and
   rolls back if the test fails.
