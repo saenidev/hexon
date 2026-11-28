@@ -76,6 +76,29 @@ enum Server {
 
 static SERVER: Mutex<Server> = Mutex::new(Server::Stopped);
 
+/// What the window shows about the server.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Status {
+    Stopped,
+    Loading,
+    Ready,
+    Failed(String),
+}
+
+/// The server's state, for the window. Never waits: while another thread
+/// holds the server (starting or stopping it), it reads as loading.
+pub(crate) fn status() -> Status {
+    let Ok(server) = SERVER.try_lock() else {
+        return Status::Loading;
+    };
+    match &*server {
+        Server::Stopped => Status::Stopped,
+        Server::Loading { .. } => Status::Loading,
+        Server::Ready { .. } => Status::Ready,
+        Server::Failed { reason, .. } => Status::Failed(reason.clone()),
+    }
+}
+
 /// Most on-screen terms kept from one window read.
 pub(crate) const SCREEN_CANDIDATES: usize = 600;
 /// A window read older than this belongs to an earlier dictation.

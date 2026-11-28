@@ -93,6 +93,8 @@ enum Runner {
     BuiltIn,
     Script,
     Rewrite,
+    /// Hexon: the local refiner.
+    Local,
 }
 
 struct Step {
@@ -140,10 +142,17 @@ fn steps(ui: &Ui, mode: &DictationMode) -> Vec<Step> {
         });
     }
     if mode.post_processing.enabled {
-        steps.push(Step {
-            title: tr("Rewrite with OpenCode").into(),
-            detail: mode.post_processing.model.clone(),
-            runner: Runner::Rewrite,
+        steps.push(match super::hexon::refiner_step(&mode.post_processing) {
+            Some((title, detail)) => Step {
+                title,
+                detail: Some(detail),
+                runner: Runner::Local,
+            },
+            None => Step {
+                title: tr("Rewrite with OpenCode").into(),
+                detail: mode.post_processing.model.clone(),
+                runner: Runner::Rewrite,
+            },
         });
     }
     for id in &mode.transformations {
@@ -215,6 +224,7 @@ pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El 
         content = content.child(dictation_style(ui, p, layer));
     }
     content = content.child(every_dictation(ui, p, &processing.default_mode));
+    content = content.children(super::hexon::refiner_card(ui, p, layer));
     #[cfg(target_os = "linux")]
     if ui.settings.labs.typed_text {
         content = content.child(typed_text(ui, p));
@@ -499,6 +509,7 @@ fn step_row(p: Paint, key: &str, index: usize, step: &Step) -> El {
         Runner::BuiltIn => tone_tag(p, "runner", tr("Built in"), Tone::Neutral),
         Runner::Script => tone_tag(p, "runner", "JS", Tone::Accent),
         Runner::Rewrite => tone_tag(p, "runner", "AI", Tone::Accent),
+        Runner::Local => tone_tag(p, "runner", "Local", Tone::Accent),
     };
     row()
         .key(key)

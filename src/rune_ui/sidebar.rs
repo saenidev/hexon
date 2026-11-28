@@ -243,6 +243,7 @@ pub(super) fn sidebar(ui: &Ui, p: Paint) -> El {
         .pt(SIDEBAR_TOP - NAV_ROW_GAP / 2.0)
         .pb(12.0)
         .px(8.0)
+        .child(super::hexon::sidebar_header(ui, p))
         .child(nav.grow(1.0))
         .child(footer(ui, p))
 }
@@ -553,7 +554,11 @@ fn nav_item(p: Paint, pane: Pane, on: bool) -> El {
         .child(
             icon(pane.icon(), 16.0)
                 .key("icon")
-                .color(if on { c.icon_base } else { c.icon_muted })
+                .color(if on {
+                    super::hexon::selected_icon(p)
+                } else {
+                    c.icon_muted
+                })
                 .a11y_hidden(),
         )
         .child(
@@ -565,7 +570,7 @@ fn nav_item(p: Paint, pane: Pane, on: bool) -> El {
                 .a11y_hidden(),
         );
     if on {
-        item = item.fill(c.layer_02);
+        item = item.fill(super::hexon::selected_fill(p));
     }
     lists::source_item(item, on)
 }

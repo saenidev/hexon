@@ -23,6 +23,7 @@ mod found;
 mod found_choice;
 mod fun;
 mod general;
+mod hexon;
 mod history;
 #[cfg_attr(target_os = "linux", path = "rune_ui/linux_host.rs")]
 #[cfg_attr(target_os = "windows", path = "rune_ui/windows_host.rs")]
@@ -1594,6 +1595,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         .role("none")
         .fill(p.k.c.bg_deep)
         .hover_motion_within(Anim::INSTANT, Anim::INSTANT)
+        .time_scale(crate::hexon_brand::PACE)
         .child(sidebar(ui, p))
         .child(panel);
     explainer::sync_reduced_motion(ui, cx);

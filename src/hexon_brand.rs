@@ -85,6 +85,37 @@ pub(crate) fn kit(dark: bool) -> &'static Kit {
         c.info.icon = pink;
         c.info.bg = c.bg_base.mix(pink, 0.14);
         c.info.border = c.bg_base.mix(pink, 0.4);
+        // The window's surfaces lean toward the icon's plum instead of grey.
+        // OKLab keeps each surface's lightness; only its hue moves.
+        let chroma = if dark { 0.014 } else { 0.006 };
+        for surface in [
+            &mut c.page,
+            &mut c.bg_base,
+            &mut c.bg_deep,
+            &mut c.layer_01,
+            &mut c.layer_02,
+            &mut c.layer_03,
+            &mut c.layer_04,
+        ] {
+            *surface = tint(*surface, colour("#E8186A"), chroma);
+        }
+        // Popovers, menus and folds at Hexon's pace too.
+        let spring = |s: rune::Spring| rune::Spring::new(s.duration / PACE, s.bounce);
+        kit.motion.control = spring(kit.motion.control);
+        kit.motion.overlay = spring(kit.motion.overlay);
+        kit.motion.disclosure = spring(kit.motion.disclosure);
         kit
     })
+}
+
+/// How much faster than Hex every animation in the window runs: Hex's
+/// 0.2–0.45 s springs land at about Phonon's 0.12–0.2 s.
+pub(crate) const PACE: f32 = 1.6;
+
+/// `surface` at the same OKLab lightness, with `chroma` of `hue`'s direction.
+fn tint(surface: Color, hue: Color, chroma: f32) -> Color {
+    let [l, _, _, alpha] = surface.to_oklab();
+    let [_, a, b, _] = hue.to_oklab();
+    let length = (a * a + b * b).sqrt().max(f32::EPSILON);
+    Color::from_oklab([l, a / length * chroma, b / length * chroma, alpha])
 }
