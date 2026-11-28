@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/hexon-icon.png" width="128" alt="Hexon icon: Hex's three nested hexagons, silver at the top shading into copper"></p>
+<p align="center"><img src="assets/hexon-icon.png" width="128" alt="Hexon icon: a hot pink hexagon with a dark hexagon at its centre"></p>
 
 <h1 align="center">Hexon</h1>
 
@@ -25,7 +25,8 @@ makes them fit:
   Hex. No Phonon source code is copied in; the prompt is written from the
   model card and checked byte for byte against Phonon's published examples.
 
-The name is Hex + Phonon. The icon is Hex's hexagons in Phonon's copper.
+The name is Hex + Phonon. The icon is Hex's hexagon drawn the way Phonon draws its
+mark: one shape, a hot glow fading into the dark.
 
 ## What Hexon adds to Hex
 
