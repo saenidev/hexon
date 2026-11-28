@@ -322,7 +322,7 @@ fn locale_from_env(lc_all: Option<&str>, lc_messages: Option<&str>, lang: Option
 pub(crate) fn tr(english: &str) -> &str {
     let column = current();
     if column == ENGLISH {
-        return english;
+        return crate::hexon_brand::brand(english);
     }
     if column == TRADITIONAL_CHINESE_COLUMN {
         return match traditional_chinese::table().get(english) {
@@ -346,7 +346,7 @@ pub(crate) fn tr(english: &str) -> &str {
 #[cfg(any(target_os = "macos", test))]
 pub(crate) fn menu_label(english_title: &str, translated: &str) -> String {
     if current() == ENGLISH {
-        return english_title.into();
+        return crate::hexon_brand::brand(english_title).into();
     }
     match english_title.strip_suffix('…') {
         Some(_) if !translated.ends_with('…') => format!("{translated}…"),

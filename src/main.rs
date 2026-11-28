@@ -45,6 +45,7 @@ mod durable;
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 mod feedback;
 mod history;
+mod hexon_brand;
 #[cfg(target_os = "macos")]
 mod keyboard;
 #[cfg_attr(target_os = "macos", path = "keyboard_input_sources/macos.rs")]
